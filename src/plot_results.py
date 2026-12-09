@@ -131,7 +131,7 @@ def fig2(recs, summary, out):
     axes[0].legend(handles=[Line2D([], [], color="0.3", lw=1, label="validation"),
                             Line2D([], [], color="0.3", lw=1, ls="--", label="training")], loc="center right")
     fig.suptitle("E1 and E2: training and validation accuracy of every seed, by weight decay")
-    save(fig, out, "fig2_e2_delay", "One thin line per seed, no averaging. E2 runs stop early once validation accuracy has been >= 0.99 "
+    save(fig, out, "fig2_e2_delay", "One thin line per seed, no averaging and no bands. E2 runs stop early once validation accuracy has been >= 0.99 "
          "at 5 consecutive evaluations (every 100 steps), so their lines end there. The x-axis starts at 100 steps.")
 
 
@@ -162,7 +162,7 @@ def fig3(recs, summary, out):
     axes[0].set(ylabel="L2 norm of the parameter group (log scale)", yscale="log")
     axes[1].legend(*drawn[0].get_legend_handles_labels(), loc="lower right")
     fig.suptitle("E1: weight norm of each parameter group during training")
-    save(fig, out, "fig3_norm_groups", "Lines = mean over seeds. Dashed = initial embedding norm times the factor by which AdamW's "
+    save(fig, out, "fig3_norm_groups", "Lines = mean over seeds, no bands. Dashed = initial embedding norm times the factor by which AdamW's "
          "decoupled decay alone would shrink it. Dotted = median over seeds of t_val50 (first logged step with validation accuracy >= 0.5).")
 
 
