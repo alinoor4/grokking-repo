@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def plot_weight_decay_sweep(json_path="results/sweep_wd_all.json",
+def plot_weight_decay_sweep(json_path="results/v1/sweep_wd_all.json",
                              out_path="results/weight_decay_sweep.png"):
     data = json.load(open(json_path))
     wd_values = list(data.keys())
@@ -38,7 +38,7 @@ def plot_weight_decay_sweep(json_path="results/sweep_wd_all.json",
     print(f"saved {out_path}")
 
 
-def plot_weight_norm_mechanism(json_path="results/weight_norm_results.json",
+def plot_weight_norm_mechanism(json_path="results/v1/weight_norm_results.json",
                                 out_path="results/weight_norm_mechanism.png",
                                 wd_values=(0.0, 1.0), seeds=(0, 1, 2)):
     data = json.load(open(json_path))
