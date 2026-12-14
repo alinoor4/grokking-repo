@@ -37,3 +37,17 @@ def test_different_logged_steps_fail():
     other = hist()
     other["step"] = [s + 1 for s in STEPS]
     assert not compare("t", "v1", other, hist())
+
+
+def test_non_converged_v1_skips_final_accuracy():
+    ref = {"step": STEPS, "train_acc": [0.15] * 10, "val_acc": [0.10] * 10}
+    new = {"step": STEPS, "train_acc": [0.22] * 10, "val_acc": [0.16] * 10}
+    assert compare("t", "v1", new, ref)
+
+
+def test_non_converged_v1_still_checks_events():
+    ref = {"step": STEPS, "train_acc": [0.15] * 10, "val_acc": [0.10] * 10}
+    new_train = {"step": STEPS, "train_acc": [0.15] * 9 + [0.99], "val_acc": [0.10] * 10}
+    new_val = {"step": STEPS, "train_acc": [0.15] * 10, "val_acc": [0.10] * 9 + [0.50]}
+    assert not compare("t", "v1", new_train, ref)
+    assert not compare("t", "v1", new_val, ref)
