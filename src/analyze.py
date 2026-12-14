@@ -179,6 +179,18 @@ def provenance(recs):
             **{k: uniq(lambda r, k=k: r["env"][k]) for k in ("python", "torch", "numpy", "platform", "processor", "threads")}}
 
 
+def init_norms(recs):
+    """Initial (pre-projection) total and per-group norms deduplicated by seed, plus embedding's squared-norm share."""
+    by_seed = {}
+    for r in sorted(recs, key=lambda r: r["run_id"]):
+        by_seed.setdefault(r["config"]["seed"], r["result"]["init"])
+    inits = [by_seed[s] for s in sorted(by_seed)]
+    norms = {"total": stat_block([x["weight_norm"] for x in inits]),
+             **{g: stat_block([x["group_norms"][g] for x in inits]) for g in GROUPS}}
+    sq_ratio = stat_block([(x["group_norms"]["embedding"] / x["weight_norm"]) ** 2 for x in inits])
+    return {"n_seeds": len(inits), "norms": norms, "embedding_sq_ratio": sq_ratio}
+
+
 def aggregates(ms):
     groups = defaultdict(list)
     for m in ms:
@@ -465,7 +477,8 @@ def build_summary(recs):
     check_consistency(recs)
     ms = [run_metrics(r) for r in recs]
     ts = timescale(ms)
-    return {"coverage": coverage(recs), "provenance": provenance(recs), "runs": {m["run_id"]: m for m in ms},
+    return {"coverage": coverage(recs), "provenance": provenance(recs), "init_norms": init_norms(recs),
+            "runs": {m["run_id"]: m for m in ms},
             "aggregates": aggregates(ms), "e3": e3_table(ms), "mechanics": mechanics(ms),
             "norm_at_generalization": norm_at_generalization(ms), "timescale": ts,
             "predictions": score({m["run_id"]: m for m in ms}, ts)}

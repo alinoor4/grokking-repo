@@ -258,7 +258,7 @@ def fig6(recs, summary, out):
     handles = [Line2D([], [], marker="o", ls="", color=WD_COLOR[w], label=f"wd = {w:g}") for w in sorted({c["wd"] for c in ts["configs"]})]
     handles += [Line2D([], [], marker=LR_MARKER[lr], ls="", color="0.4", label=f"lr = {sci(lr)}") for lr in sorted({c["lr"] for c in ts["configs"]})]
     handles += [Line2D([], [], marker="o", ls="", mfc="none", color="0.4", mew=1.5, label="excluded from the fit: unfinished, or not every run\nreached 0.99 (drawn at the lower bound of its mean)")]
-    ax.legend(handles=ax.get_legend_handles_labels()[0] + handles, loc="lower right")
+    ax.legend(handles=ax.get_legend_handles_labels()[0] + handles, loc="lower right", fontsize=7.5)
     ax.set(xscale="log", yscale="log", xlabel="1 / (lr x wd)  (optimizer steps)", ylabel="t_val99 (optimizer steps)",
            title="E4: time to reach validation accuracy 0.99 against 1 / (lr x wd), AdamW decay runs")
     save(fig, out, "fig6_e4_timescale", "Small points: individual runs; large points with a black edge: mean over seeds of a config (E1, E2 or E4, "

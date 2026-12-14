@@ -396,3 +396,12 @@ def test_predictions_file_and_scorers_list_the_same_ids():
     import re
     text = (analyze.REPO / "PREDICTIONS.md").read_text(encoding="utf-8")
     assert re.findall(r"^\| (P\d+) \|", text, re.M) == list(analyze.PREDICTIONS)
+
+
+def test_init_norms_deduplicates_by_seed():
+    recs = [make_rec("e1_wd0.1_s0"), make_rec("e2_wd0.1_s0"), make_rec("e1_wd0.1_s1")]
+    out = analyze.init_norms(recs)
+    assert out["n_seeds"] == 2
+    assert out["norms"]["total"]["mean"] == 80.0
+    assert out["norms"]["embedding"]["mean"] == 10.0
+    assert out["embedding_sq_ratio"]["mean"] == pytest.approx((10.0 / 80.0) ** 2)
