@@ -1,5 +1,7 @@
 # Grokking on Modular Division (mod 97): Generalization Scales as 1/(lr * wd) and Follows Total-Norm Reduction
 
+[![Tests](https://github.com/alinoor4/grokking-repo/actions/workflows/tests.yml/badge.svg)](https://github.com/alinoor4/grokking-repo/actions/workflows/tests.yml)
+
 A multi-seed empirical and interventional study of grokking ([Power et al. 2022](https://arxiv.org/abs/2201.02177)) on modular division `a / b = c (mod 97)`. Across 100 single-thread CPU training runs (experiments E1-E4), generalization time under AdamW scales inversely with `lr * wd`, the memorization-to-generalization gap grows as weight decay weakens, and constraining the total parameter L2 norm without weight decay is sufficient in this setup to induce generalization within a mid-range norm band.
 
 <!-- BEGIN GENERATED: headline -->
@@ -219,8 +221,8 @@ Note: `Val acc at stop / end` reports validation accuracy at the early-stop step
 ## Reproduce
 
 ```bash
-pip install -r requirements.txt
-pip install pytest
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt -r requirements-dev.txt
 
 # Run the study grid (resumable; --max-tier 1, 2, or 3)
 PYTHONUTF8=1 python src/run_grid.py --max-tier 1 --workers 5
@@ -244,10 +246,12 @@ Measured runtime on this CPU (single-thread workers, `--workers 5` for the grid)
 ## Repository layout
 
 ```
+├── .github/workflows/tests.yml
 ├── PREDICTIONS.md
 ├── README.md
 ├── pytest.ini
 ├── requirements.txt
+├── requirements-dev.txt
 ├── figures/
 │   ├── fig1_e1_sweep.png
 │   ├── fig2_e2_delay.png
