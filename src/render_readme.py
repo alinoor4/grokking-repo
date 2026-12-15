@@ -22,12 +22,16 @@ def _fmt_num(x, dec=0):
     return f"{x:.{dec}f}"
 
 
-def _fmt_acc_ci(block, dec=4):
-    lo, hi = block["ci95"]
-    mean = f"{block['mean']:.{dec}f}"
-    if lo is None:
-        return mean
-    return f"{mean} [{lo:.{dec}f}, {hi:.{dec}f}]"
+def _fmt_acc_range(block, dec=4):
+    return f"{block['mean']:.{dec}f} ({block['min']:.{dec}f}-{block['max']:.{dec}f})"
+
+
+def _fmt_emb_ratio(mech_row, step_s):
+    df = mech_row.get("decay_factor", {}).get(step_s)
+    val = mech_row["embedding_ratio"].get(step_s)
+    if val is None or df is None or df < 0.01:
+        return "n/a"
+    return f"{val:.3f}"
 
 
 def _fmt_censored(c, dec=0, show_budget=False):
@@ -184,7 +188,7 @@ def _render_e1(s):
         lines.append(
             f"| {wd:g} | {a['n']} | {_fmt_censored(a['t_train99'])} | {_fmt_censored(a['t_val50'])} | "
             f"{_fmt_censored(a['t_val90'])} | {_fmt_censored(a['t_val99'])} | {_fmt_censored(a['delay_ratio'], dec=3)} | "
-            f"{_fmt_acc_ci(a['final_train_acc'])} | {_fmt_acc_ci(a['final_val_acc'])} |"
+            f"{_fmt_acc_range(a['final_train_acc'])} | {_fmt_acc_range(a['final_val_acc'])} |"
         )
     a0, a01, a03, a1, a3 = (agg[f"lr=0.001,wd={w:g}"] for w in (0, 0.1, 0.3, 1, 3))
     lines.append("")
@@ -217,7 +221,7 @@ def _render_e2(s):
         lines.append(
             f"| {exp_name} | {wd:g} | {a['budget']} | {a['n']} | {_fmt_censored(a['t_train99'])} | {_fmt_censored(a['t_val50'])} | "
             f"{_fmt_censored(a['t_val90'])} | {_fmt_censored(a['t_val99'])} | {_fmt_censored(a['delay_ratio'], dec=3)} | "
-            f"{_fmt_acc_ci(a['final_train_acc'])} | {_fmt_acc_ci(a['final_val_acc'])} |"
+            f"{_fmt_acc_range(a['final_train_acc'])} | {_fmt_acc_range(a['final_val_acc'])} |"
         )
     a03, a01, a0 = agg["lr=0.001,wd=0.3"], agg["lr=0.001,wd=0.1"], agg["lr=0.001,wd=0"]
     lines.append("")
@@ -249,12 +253,11 @@ def _render_mechanics(s):
     ]
     for wd_key in ("wd=0.1", "wd=0.3", "wd=1", "wd=3"):
         m = mech[wd_key]
-        er = m["embedding_ratio"]
         tn = f"{m['total_norm_at_train99']['mean']:.2f} ({m['total_norm_at_train99']['k']}/{m['n']})" if m["total_norm_at_train99"]["k"] else f"0/{m['n']}"
         vn = f"{m['total_norm_at_val50']['mean']:.2f} ({m['total_norm_at_val50']['k']}/{m['n']})" if m["total_norm_at_val50"]["k"] else f"0/{m['n']}"
         lines.append(
-            f"| {wd_key.split('=')[1]} | {m['n']} | {er['500']:.3f} | {er['1000']:.3f} | {er['1500']:.3f} | "
-            f"{er['2000']:.3f} | {er['3000']:.3f} | {er['5999']:.3f} | {m['head_norm']['0']:.2f} | {m['head_norm']['5999']:.2f} | {tn} | {vn} |"
+            f"| {wd_key.split('=')[1]} | {m['n']} | {_fmt_emb_ratio(m, '500')} | {_fmt_emb_ratio(m, '1000')} | {_fmt_emb_ratio(m, '1500')} | "
+            f"{_fmt_emb_ratio(m, '2000')} | {_fmt_emb_ratio(m, '3000')} | {_fmt_emb_ratio(m, '5999')} | {m['head_norm']['0']:.2f} | {m['head_norm']['5999']:.2f} | {tn} | {vn} |"
         )
     lines += [
         "\n**Norms at `t_val50` across all `lr = 1e-3` decay runs reaching `val >= 0.5` (Rule A: longest budget per seed):**\n",
@@ -295,8 +298,8 @@ def _render_e3(s):
     for a in (1.0, 0.7, 0.5, 0.42, 0.35, 0.25, 0.15):
         row = e3[f"alpha={a:g}"]
         lines.append(
-            f"| {a:g} | {row['n']} | {row['pinned_norm']:.2f} | {_fmt_acc_ci(row['final_val_acc'])} | "
-            f"{_fmt_acc_ci(row['final_train_acc'])} | {row['n_val_ge_90']}/{row['n']} | {row['n_train_ge_99']}/{row['n']} | "
+            f"| {a:g} | {row['n']} | {row['pinned_norm']:.2f} | {_fmt_acc_range(row['final_val_acc'])} | "
+            f"{_fmt_acc_range(row['final_train_acc'])} | {row['n_val_ge_90']}/{row['n']} | {row['n_train_ge_99']}/{row['n']} | "
             f"{_fmt_censored(row['t_train99'])} | {_fmt_censored(row['t_val50'])} |"
         )
     lines.append("")
@@ -329,7 +332,7 @@ def _render_e4(s):
         status = "included" if c["included"] else f"excluded ({c['reason']})"
         lines.append(
             f"| {exp_u} | {c['lr']:g} | {c['wd']:g} | {c['lr_wd']:g} | {round(1 / (c['lr'] * c['wd'])):.0f} | "
-            f"{c['n']} | {c['k_reached']}/{c['n']} | {c['budget']} | {t_str} | {_fmt_acc_ci(agg['final_val_acc'])} | {status} |"
+            f"{c['n']} | {c['k_reached']}/{c['n']} | {c['budget']} | {t_str} | {_fmt_acc_range(agg['final_val_acc'])} | {status} |"
         )
     lines += [
         "\n**Matched `lr * wd` comparisons (including `wd = 2` alongside `wd <= 1`):**\n",

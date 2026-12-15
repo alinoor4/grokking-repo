@@ -73,6 +73,7 @@ def run_metrics(rec):
         # embedding norm relative to what AdamW's decoupled decay alone would leave of its initial norm
         "embedding_ratio": {str(s): h["group_norms"]["embedding"][idx[s]] / (emb0 * h["decay_factor"][idx[s]])
                             for s in MECH_STEPS if s in idx},
+        "decay_factor": {str(s): h["decay_factor"][idx[s]] for s in MECH_STEPS if s in idx},
         "head_norm": {str(s): h["group_norms"]["head"][idx[s]] for s in (0, 5999) if s in idx},
     }
 
@@ -148,12 +149,14 @@ def agg_censored(values, budget):
 
 
 def agg_plain(xs):
+    if not xs:
+        return {"n": 0}
     m, lo, hi = t_interval(xs)
-    return {"n": len(xs), "mean": m, "ci95": [lo, hi]}
+    return {"n": len(xs), "mean": m, "ci95": [lo, hi], "min": min(xs), "max": max(xs)}
 
 
 def stat_block(xs):
-    return {**agg_plain(xs), "min": min(xs), "max": max(xs)} if xs else {"n": 0}
+    return agg_plain(xs)
 
 
 def mean_or_none(xs):
@@ -231,6 +234,8 @@ def mechanics(ms):
         at = lambda name: [r[name]["total"] for r in runs if r[name]]
         out[f"wd={wd:g}"] = {
             "n": len(runs),
+            "decay_factor": {s: mean_or_none([r["decay_factor"][s] for r in runs if s in r["decay_factor"]])
+                             for s in map(str, MECH_STEPS)},
             "embedding_ratio": {s: mean_or_none([r["embedding_ratio"][s] for r in runs if s in r["embedding_ratio"]])
                                 for s in map(str, MECH_STEPS)},
             "head_norm": {s: mean_or_none([r["head_norm"][s] for r in runs if s in r["head_norm"]]) for s in ("0", "5999")},

@@ -405,3 +405,12 @@ def test_init_norms_deduplicates_by_seed():
     assert out["norms"]["total"]["mean"] == 80.0
     assert out["norms"]["embedding"]["mean"] == 10.0
     assert out["embedding_sq_ratio"]["mean"] == pytest.approx((10.0 / 80.0) ** 2)
+
+
+def test_agg_plain_and_mechanics_include_min_max_and_decay_factor():
+    recs = [make_rec("e1_wd1_s0", train=[(300, 1.0)], val=[(900, 0.2), (1100, 0.8)]),
+            make_rec("e1_wd1_s1", train=[(300, 1.0)], val=[(900, 0.4), (1300, 1.0)])]
+    s = analyze.clean(analyze.build_summary(recs))
+    val_agg = s["aggregates"]["e1"]["lr=0.001,wd=1"]["final_val_acc"]
+    assert (val_agg["mean"], val_agg["min"], val_agg["max"]) == (0.9, 0.8, 1.0)
+    assert set(s["mechanics"]["wd=1"]["decay_factor"]) == {str(step) for step in analyze.MECH_STEPS}

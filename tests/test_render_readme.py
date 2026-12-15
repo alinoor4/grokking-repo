@@ -39,3 +39,18 @@ def test_check_detects_stale_block_and_render_fixes_it(tmp_path):
 def test_unknown_block_raises():
     with pytest.raises(KeyError, match="unknown generated block"):
         render_readme.update_readme("<!-- BEGIN GENERATED: bogus -->\nhi\n<!-- END GENERATED: bogus -->", {"headline": "x"})
+
+
+def test_fmt_acc_range_uses_min_max():
+    assert render_readme._fmt_acc_range({"mean": 0.3143, "min": 0.0751, "max": 0.9751}) == "0.3143 (0.0751-0.9751)"
+
+
+def test_emb_ratio_masks_below_one_percent():
+    row = {
+        "decay_factor": {"500": 0.225, "1500": 0.011151, "2000": 0.002482, "5999": 0.0},
+        "embedding_ratio": {"500": 1.017, "1500": 1.527, "2000": 4.710, "5999": 680526.962},
+    }
+    assert render_readme._fmt_emb_ratio(row, "500") == "1.017"
+    assert render_readme._fmt_emb_ratio(row, "1500") == "1.527"
+    assert render_readme._fmt_emb_ratio(row, "2000") == "n/a"
+    assert render_readme._fmt_emb_ratio(row, "5999") == "n/a"
