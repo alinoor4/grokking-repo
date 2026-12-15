@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grokking on Modular Division: Time to Generalize Scales as 1/(lr·wd), and Pinning the Weight Norm Can Induce It</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --surface-soft: #f3f4f6;
+  --ink: #171b20;
+  --muted: #555e6a;
+  --border: #e5e7eb;
+  --accent: #005a8d;
+  --accent-soft: #eef6fb;
+  --warn-border: #d97706;
+  --held: #166534;
+  --held-bg: #ecfdf3;
+  --failed: #991b1b;
+  --failed-bg: #fef2f2;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+code, pre, .mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+code {
+  background: var(--surface-soft);
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  font-size: 0.87em;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(250, 250, 248, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.nav-brand {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.05rem;
+  font-size: 0.88rem;
+}
+.nav-links a { color: var(--muted); font-weight: 500; }
+.nav-links a:hover { color: var(--ink); text-decoration: none; }
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4.5rem;
+}
+.hero { margin-bottom: 2.4rem; }
+.eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 0.65rem;
+}
+h1 {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-size: clamp(1.9rem, 3.6vw, 2.65rem);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  margin: 0 0 1rem;
+  max-width: 24ch;
+}
+h2 {
+  font-family: "Newsreader", Georgia, "Times New Roman", serif;
+  font-size: 1.55rem;
+  line-height: 1.25;
+  margin: 3.1rem 0 0.65rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+h3 {
+  font-size: 1.02rem;
+  font-weight: 600;
+  margin: 1.4rem 0 0.5rem;
+}
+.lead {
+  color: var(--muted);
+  font-size: 1.05rem;
+  max-width: 66ch;
+  margin: 0 0 1.25rem;
+}
+.prose { max-width: 66ch; color: #2b313a; margin: 0 0 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.48rem 0.9rem;
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+.btn:hover { border-color: #cbd5e1; text-decoration: none; }
+.btn-primary { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+.btn-primary:hover { background: #2c333d; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 0.9rem;
+  margin: 1.5rem 0 2rem;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.05rem;
+}
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.kpi-value {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0.3rem 0 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub { font-size: 0.83rem; color: var(--muted); line-height: 1.4; }
+.callout {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warn-border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  margin: 1.5rem 0;
+}
+.callout-title { font-weight: 600; margin: 0 0 0.5rem; font-size: 0.96rem; }
+.callout ul { margin: 0; padding-left: 1.15rem; color: #2b313a; }
+.callout li { margin-bottom: 0.35rem; font-size: 0.93rem; }
+.fig-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem;
+  margin: 1.15rem 0;
+}
+.fig-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  cursor: zoom-in;
+}
+.fig-cap {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0.65rem 0.2rem 0.1rem;
+  line-height: 1.45;
+}
+details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0 1.35rem;
+}
+summary {
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.92rem;
+  color: var(--accent);
+  user-select: none;
+}
+details[open] summary { margin-bottom: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 0.65rem 0; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+}
+th, td {
+  text-align: left;
+  padding: 0.52rem 0.65rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-size: 0.77rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: var(--surface-soft);
+  white-space: nowrap;
+}
+tr:last-child td { border-bottom: 0; }
+.card-table {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 1rem 0;
+}
+.pill {
+  display: inline-block;
+  padding: 0.12rem 0.52rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pill-held { background: var(--held-bg); color: var(--held); }
+.pill-failed { background: var(--failed-bg); color: var(--failed); }
+.filters { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 0.9rem; }
+.filter-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.filter-btn.active {
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.05rem 1.2rem;
+}
+.card ul { margin: 0.4rem 0 0; padding-left: 1.15rem; font-size: 0.91rem; color: #2b313a; }
+.card li { margin-bottom: 0.4rem; }
+pre {
+  background: #171b20;
+  color: #f3f4f6;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+.note { font-size: 0.84rem; color: var(--muted); margin: 0.4rem 0 0.8rem; }
+.refs { padding-left: 1.2rem; font-size: 0.92rem; color: #2b313a; }
+.refs li { margin-bottom: 0.45rem; }
+footer {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 18, 22, 0.82);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.lightbox.open { display: flex; }
+.lightbox-inner {
+  max-width: 1120px;
+  max-height: 92vh;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.lightbox-inner img { max-width: 100%; max-height: 80vh; object-fit: contain; }
+.lightbox-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.lightbox-cap { font-size: 0.85rem; color: var(--muted); }
+.lightbox-close {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+.hidden { display: none; }
+</style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">Grokking Study &middot; mod 97</a>
+      <div class="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#sweep">Sweep &amp; Delay</a>
+        <a href="#norm">Norm &amp; E3</a>
+        <a href="#timescale">Timescale</a>
+        <a href="#predictions">Predictions</a>
+        <a href="#reproduce">Reproduce</a>
+        <a href="https://github.com/alinoor4/grokking-repo">GitHub &#8599;</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container" id="top">
+    <header class="hero">
+      <div class="eyebrow">Empirical &amp; Interventional Study &middot; a / b mod 97 &middot; 100 CPU Runs (16.37h)</div>
+      <h1>Grokking on Modular Division: Time to Generalize Scales as 1/(lr·wd), and Pinning the Weight Norm Can Induce It</h1>
+      <p class="lead">
+        A multi-seed study of grokking (<a href="https://arxiv.org/abs/2201.02177">Power et al. 2022</a>) on modular division
+        <code>a / b = c (mod 97)</code> across 100 single-thread CPU runs. Under AdamW, generalization time scales inversely
+        with <code>lr &middot; wd</code>, while removing weight decay and pinning the total L2 norm induces generalization inside a narrow norm band.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/alinoor4/grokking-repo">View repository on GitHub</a>
+        <a class="btn" href="https://github.com/alinoor4/grokking-repo/blob/main/PREDICTIONS.md">Pre-registered PREDICTIONS.md</a>
+        <a class="btn" href="https://github.com/alinoor4/grokking-repo/blob/main/results/summary.json">summary.json</a>
+      </div>
+    </header>
+
+    <section id="overview">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Timescale slope (E4)</div>
+          <div class="kpi-value">0.982</div>
+          <div class="kpi-sub">95% t-CI [0.905, 1.059] across 8 complete configs (31 runs)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Median delay ratio</div>
+          <div class="kpi-value">1.290&times; &rarr; 22.111&times;</div>
+          <div class="kpi-sub"><code>t_val99 / t_train99</code> grows from <code>wd = 1</code> (10 seeds) to <code>wd = 0.1</code> (3 seeds)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">E3 norm-pinned peak</div>
+          <div class="kpi-value">0.9470</div>
+          <div class="kpi-sub">mean val acc at <code>alpha = 0.35</code>, <code>wd = 0</code> (4/5 &ge; 0.90)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Pre-registered</div>
+          <div class="kpi-value">13 / 16 held</div>
+          <div class="kpi-sub">3 failed in E3 (P10&ndash;P12); 0 dropped or un-evaluable</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Why v1&rsquo;s &ldquo;direct evidence&rdquo; claim was withdrawn</div>
+        <ul>
+          <li><strong>Mostly mechanical embedding decay:</strong> Across 10 initializations, the token embedding starts at mean L2 norm 79.38 of 86.23 total (84.7% of initial squared norm). At <code>wd = 1</code>, it tracks AdamW&rsquo;s decay-only reference closely through step 2000 (1.014 at 1000, 1.055 at 2000) while the output head grows from 5.74 to 22.97.</li>
+          <li><strong>Correlation is not mechanism:</strong> At <code>wd = 0</code>, total norm rises to [96.32, 98.67] with mean val acc 0.0163; at <code>wd = 1</code>, it drops to [24.37, 34.53]. E3 tests total norm directly at <code>wd = 0</code>.</li>
+          <li><strong>Short plateau at <code>wd = 1</code>:</strong> Median delay ratio in E1 is only 1.290; the long memorization plateau emerges at weaker decay in E2 (6.364 at <code>wd = 0.3</code>, 22.111 at <code>wd = 0.1</code>).</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sweep">
+      <h2>Weight decay &amp; generalization delay (E1 &amp; E2)</h2>
+      <p class="prose">
+        In E1 (6000 steps, 35 runs), all 10 seeds at <code>wd = 1</code> generalize with mean <code>t_val99 = 2170</code> steps
+        (95% CI [1884, 2456], &plusmn; 100 steps eval resolution), whereas <code>wd = 0</code> (0/10)
+        and <code>wd = 0.1</code> (0/5) memorize without generalizing and <code>wd = 3</code> fails to fit training
+        (mean final train acc 0.2320). Given longer budgets in E2 (9 runs, early stopping after 5 consecutive evals &ge; 0.99),
+        all seeds at <code>wd = 0.3</code> (7167 steps) and <code>wd = 0.1</code> (22200 steps) generalize while <code>wd = 0</code> remains near chance through 30000 steps (mean val acc 0.0228).
+      </p>
+      <figure class="fig-card"><img src="figures/fig1_e1_sweep.png" alt="E1 training and validation accuracy curves" loading="lazy"><figcaption class="fig-cap">E1 (lr = 1e-3, 6000 steps): lines show mean over seeds and shaded bands show min-max over seeds.</figcaption></figure>
+      <figure class="fig-card"><img src="figures/fig2_e2_delay.png" alt="E1 and E2 per-seed trajectories on log steps" loading="lazy"><figcaption class="fig-cap">One thin line per seed (no averaging, no bands). E2 runs stop early after 5 consecutive evals &gt;= 0.99.</figcaption></figure>
+      <details>
+        <summary>Show E1 &amp; E2 summary tables (step times with 95% t-CIs; accuracies as mean and min-max)</summary>
+        <h3>E1: 6000-step weight-decay sweep</h3>
+        <div class="table-wrap"><table><thead><tr><th>wd</th><th>n</th><th>t_train99</th><th>t_val50</th><th>t_val90</th><th>t_val99</th><th>delay_ratio</th><th>Train acc (5999)</th><th>Val acc (5999)</th></tr></thead><tbody><tr><td>0</td><td>10</td><td>880 [835, 925] (med 900)</td><td>0/10</td><td>0/10</td><td>0/10</td><td>0/10</td><td>0.9936 (0.9858-0.9991)</td><td>0.0163 (0.0135-0.0208)</td></tr><tr><td>0.1</td><td>5</td><td>920 [864, 976] (med 900)</td><td>0/5</td><td>0/5</td><td>0/5</td><td>0/5</td><td>1.0000 (1.0000-1.0000)</td><td>0.0193 (0.0165-0.0221)</td></tr><tr><td>0.3</td><td>5</td><td>1000 [912, 1088] (med 1000)</td><td>1/5</td><td>1/5</td><td>0/5</td><td>0/5</td><td>1.0000 (1.0000-1.0000)</td><td>0.3143 (0.0754-0.9751)</td></tr><tr><td>1</td><td>10</td><td>1620 [1380, 1860] (med 1550)</td><td>1750 [1478, 2022] (med 1700)</td><td>2000 [1732, 2268] (med 1950)</td><td>2170 [1884, 2456] (med 2150)</td><td>1.353 [1.232, 1.474] (med 1.290)</td><td>0.9989 (0.9916-1.0000)</td><td>0.9979 (0.9880-1.0000)</td></tr><tr><td>3</td><td>5</td><td>0/5</td><td>0/5</td><td>0/5</td><td>0/5</td><td>0/5</td><td>0.2320 (0.1604-0.3406)</td><td>0.1799 (0.1113-0.2723)</td></tr></tbody></table></div>
+        <h3>E2: Extended budgets with early stopping</h3>
+        <div class="table-wrap"><table><thead><tr><th>Exp</th><th>wd</th><th>Budget</th><th>n</th><th>t_train99</th><th>t_val50</th><th>t_val90</th><th>t_val99</th><th>delay_ratio</th><th>Train acc at stop / end</th><th>Val acc at stop / end</th></tr></thead><tbody><tr><td>E1</td><td>1</td><td>6000</td><td>10</td><td>1620 [1380, 1860] (med 1550)</td><td>1750 [1478, 2022] (med 1700)</td><td>2000 [1732, 2268] (med 1950)</td><td>2170 [1884, 2456] (med 2150)</td><td>1.353 [1.232, 1.474] (med 1.290)</td><td>0.9989 (0.9916-1.0000)</td><td>0.9979 (0.9880-1.0000)</td></tr><tr><td>E2</td><td>0.3</td><td>20000</td><td>3</td><td>1000 [752, 1248] (med 1000)</td><td>6367 [3630, 9103] (med 6300)</td><td>6833 [3976, 9691] (med 6800)</td><td>7167 [4534, 9800] (med 7000)</td><td>7.262 [3.040, 11.484] (med 6.364)</td><td>1.0000 (1.0000-1.0000)</td><td>0.9999 (0.9998-1.0000)</td></tr><tr><td>E2</td><td>0.1</td><td>40000</td><td>3</td><td>933 [790, 1077] (med 900)</td><td>19933 [11320, 28547] (med 18900)</td><td>21367 [12775, 29959] (med 20000)</td><td>22200 [14162, 30238] (med 20800)</td><td>23.896 [13.269, 34.523] (med 22.111)</td><td>1.0000 (1.0000-1.0000)</td><td>0.9990 (0.9983-0.9994)</td></tr><tr><td>E2</td><td>0</td><td>30000</td><td>3</td><td>900 [652, 1148] (med 900)</td><td>0/3</td><td>0/3</td><td>0/3</td><td>0/3</td><td>0.9994 (0.9981-1.0000)</td><td>0.0228 (0.0178-0.0288)</td></tr></tbody></table></div>
+        <p class="note">For E2 runs that stopped early (5 consecutive evals &ge; 0.99), final accuracy is the value at the stop step.</p>
+      </details>
+    </section>
+
+    <section id="norm">
+      <h2>Weight-norm composition &amp; E3 norm-pinning intervention</h2>
+      <p class="prose">
+        With <code>lr &middot; wd = 1e-3</code>, AdamW alone shrinks every weight by a factor of <code>e</code> about every 1000 steps, and the token embedding tracks that curve closely until after generalization.
+        All 16 qualifying E1/E2 runs cross <code>val &ge; 0.5</code> with total norm in [32.21, 37.44], though group composition shifts across <code>wd</code>.
+        To test causality in E3 (35 runs, following <a href="https://arxiv.org/abs/2210.01117">Omnigrok</a>), weight decay is set to 0 and after initialization and every optimizer step all parameters are multiplied by one scalar so the total L2 norm equals <code>alpha &times; initial norm</code>.
+      </p>
+      <figure class="fig-card"><img src="figures/fig3_norm_groups.png" alt="Per-group weight norms for wd=1 and wd=0" loading="lazy"><figcaption class="fig-cap">Group L2 norms (mean over 10 seeds, no bands). Dashed = embedding decay-only reference; dotted = median t_val50 (1700 steps for wd = 1).</figcaption></figure>
+      <figure class="fig-card"><img src="figures/fig4_norm_vs_val.png" alt="Validation accuracy against total weight norm" loading="lazy"><figcaption class="fig-cap">Decay trajectories (lr = 1e-3, Rule A) plotted against reversed total norm alongside E3 step-5999 endpoints (squares).</figcaption></figure>
+      <figure class="fig-card"><img src="figures/fig5_e3_intervention.png" alt="E3 final accuracies vs pinned norm ratio alpha" loading="lazy"><figcaption class="fig-cap">Step-5999 accuracy per seed (filled = validation, hollow = training) across alpha values, with E1 wd = 1 and wd = 0 references.</figcaption></figure>
+      <h3>E3 results by pinned norm ratio (6000 steps, wd = 0)</h3>
+      <div class="table-wrap card-table"><table><thead><tr><th>alpha</th><th>n</th><th>Pinned norm</th><th>Val acc (5999)</th><th>Train acc (5999)</th><th>val &gt;= 0.9</th><th>train &gt;= 0.99</th><th>t_train99</th><th>t_val50</th></tr></thead><tbody><tr><td>1</td><td>5</td><td>86.45</td><td>0.0181 (0.0168-0.0200)</td><td>0.9982 (0.9910-1.0000)</td><td>0/5</td><td>5/5</td><td>900 [812, 988] (med 900)</td><td>0/5</td></tr><tr><td>0.7</td><td>5</td><td>60.51</td><td>0.0396 (0.0172-0.1254)</td><td>0.9974 (0.9914-1.0000)</td><td>0/5</td><td>5/5</td><td>1280 [914, 1646] (med 1200)</td><td>0/5</td></tr><tr><td>0.5</td><td>5</td><td>43.22</td><td>0.3338 (0.0316-0.9446)</td><td>0.9994 (0.9972-1.0000)</td><td>1/5</td><td>5/5</td><td>2460 [1438, 3482] (med 2200)</td><td>2/5</td></tr><tr><td>0.42</td><td>5</td><td>36.31</td><td>0.9188 (0.8475-0.9798)</td><td>0.9982 (0.9912-1.0000)</td><td>3/5</td><td>5/5</td><td>2780 [1774, 3786] (med 2600)</td><td>2240 [1968, 2512] (med 2300)</td></tr><tr><td>0.35</td><td>5</td><td>30.26</td><td>0.9470 (0.8718-0.9858)</td><td>0.9950 (0.9880-1.0000)</td><td>4/5</td><td>3/5</td><td>3520 [1531, 5509] (med 3400)</td><td>1700 [1261, 2139] (med 1600)</td></tr><tr><td>0.25</td><td>5</td><td>21.61</td><td>0.5313 (0.1231-0.6817)</td><td>0.6577 (0.3030-0.8570)</td><td>0/5</td><td>0/5</td><td>0/5</td><td>4/5 (med 2300)</td></tr><tr><td>0.15</td><td>5</td><td>12.97</td><td>0.0667 (0.0518-0.0883)</td><td>0.0888 (0.0702-0.1168)</td><td>0/5</td><td>0/5</td><td>0/5</td><td>0/5</td></tr></tbody></table></div>
+      <details>
+        <summary>Show parameter-group mechanics &amp; norms at t_val50 tables</summary>
+        <h3>E1 embedding / decay-reference ratio and head norm</h3>
+        <div class="table-wrap"><table><thead><tr><th>wd</th><th>n</th><th>500</th><th>1000</th><th>1500</th><th>2000</th><th>3000</th><th>5999</th><th>head (0)</th><th>head (5999)</th><th>norm @ train99</th><th>norm @ val50</th></tr></thead><tbody><tr><td>0.1</td><td>5</td><td>1.004</td><td>1.005</td><td>1.007</td><td>1.008</td><td>1.009</td><td>1.013</td><td>5.75</td><td>23.02</td><td>83.58 (5/5)</td><td>0/5</td></tr><tr><td>0.3</td><td>5</td><td>1.004</td><td>1.005</td><td>1.007</td><td>1.008</td><td>1.012</td><td>1.045</td><td>5.75</td><td>18.46</td><td>69.58 (5/5)</td><td>34.32 (1/5)</td></tr><tr><td>1</td><td>10</td><td>1.006</td><td>1.014</td><td>1.029</td><td>1.055</td><td>1.134</td><td>n/a</td><td>5.74</td><td>22.97</td><td>33.95 (10/10)</td><td>33.30 (10/10)</td></tr><tr><td>3</td><td>5</td><td>1.017</td><td>1.086</td><td>1.527</td><td>n/a</td><td>n/a</td><td>n/a</td><td>5.75</td><td>12.25</td><td>0/5</td><td>0/5</td></tr></tbody></table></div>
+        <p class="note">Cells with decay-only reference below 1% of initial embedding norm are shown as <code>n/a</code>.</p>
+        <h3>Group norms at t_val50 across lr = 1e-3 decay runs (Rule A)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Group</th><th>n</th><th>total (min-max)</th><th>embedding</th><th>head</th><th>layernorm</th><th>attention</th><th>mlp</th><th>positional</th></tr></thead><tbody><tr><td>wd = 0.1 (E2)</td><td>3</td><td>37.21 (36.95-37.44)</td><td>12.34</td><td>20.52</td><td>19.10</td><td>17.96</td><td>10.49</td><td>2.28</td></tr><tr><td>wd = 0.3 (E2)</td><td>3</td><td>32.93 (32.21-34.32)</td><td>12.86</td><td>18.16</td><td>14.40</td><td>17.38</td><td>7.85</td><td>2.56</td></tr><tr><td>wd = 0.5 (E4)</td><td>3</td><td>33.39 (31.96-36.21)</td><td>15.09</td><td>18.65</td><td>12.58</td><td>17.06</td><td>7.78</td><td>3.09</td></tr><tr><td>wd = 1 (E1)</td><td>10</td><td>33.30 (32.32-34.96)</td><td>15.20</td><td>19.21</td><td>9.60</td><td>18.00</td><td>6.97</td><td>3.12</td></tr><tr><td>wd = 2 (E4)</td><td>3</td><td>22.46 (21.89-22.97)</td><td>10.02</td><td>12.50</td><td>5.57</td><td>13.65</td><td>4.72</td><td>2.09</td></tr><tr><td>Pooled (lr = 1e-3)</td><td>22</td><td>32.32 (21.89-37.44)</td><td>13.77</td><td>18.25</td><td>11.41</td><td>17.19</td><td>7.38</td><td>2.78</td></tr></tbody></table></div>
+      </details>
+    </section>
+
+    <section id="timescale">
+      <h2>Joint lr &middot; wd timescale (E4)</h2>
+      <p class="prose">
+        Across the 8 decay configs where all seeds reach <code>val &ge; 0.99</code> (31 runs, one point per run under Rule B), log&ndash;log OLS slope of <code>t_val99</code> on
+        <code>1 / (lr &middot; wd)</code> is 0.982 (95% t-CI [0.905, 1.059]; 2,000-sample config-bootstrap 95% CI [0.865, 1.061]).
+        Matched <code>lr &middot; wd</code> pairs with <code>wd &le; 1</code> agree within 1.222&times; and 1.045&times;, while <code>wd = 2</code> breaks the scaling.
+      </p>
+      <figure class="fig-card"><img src="figures/fig6_e4_timescale.png" alt="t_val99 vs 1/(lr*wd) on log-log axes" loading="lazy"><figcaption class="fig-cap">Small markers = individual runs; large markers = config means. Excluded configs (wd = 2, wd = 3) are hollow at their lower-bound mean.</figcaption></figure>
+      <h3>Matched lr &middot; wd comparisons (with wd = 2 shown alongside wd &le; 1)</h3>
+      <div class="table-wrap card-table"><table><thead><tr><th>lr * wd</th><th>Configs</th><th>k/n val &gt;= 0.99</th><th>Mean t_val99</th><th>Ratio (wd &lt;= 1)</th></tr></thead><tbody><tr><td>0.0005</td><td>lr=0.0005,wd=1, lr=0.001,wd=0.5</td><td>3/3, 3/3</td><td>3300, 4033</td><td>1.222</td></tr><tr><td>0.001</td><td>lr=0.0005,wd=2, lr=0.001,wd=1, lr=0.002,wd=0.5</td><td>1/3, 10/10, 3/3</td><td>--, 2170, 2267</td><td>1.045</td></tr><tr><td>0.002</td><td>lr=0.001,wd=2, lr=0.002,wd=1</td><td>0/3, 3/3</td><td>--, 1100</td><td>--</td></tr></tbody></table></div>
+      <details>
+        <summary>Show all 11 decay configurations (Rule B)</summary>
+        <div class="table-wrap"><table><thead><tr><th>Exp</th><th>lr</th><th>wd</th><th>lr * wd</th><th>1 / (lr * wd)</th><th>n</th><th>k/n val &gt;= 0.99</th><th>Budget</th><th>Mean t_val99 (or LB)</th><th>Val acc at stop / end</th><th>Status</th></tr></thead><tbody><tr><td>E4</td><td>0.0005</td><td>0.5</td><td>0.00025</td><td>4000</td><td>3</td><td>3/3</td><td>16000</td><td>7800</td><td>1.0000 (1.0000-1.0000)</td><td>included</td></tr><tr><td>E4</td><td>0.0005</td><td>1</td><td>0.0005</td><td>2000</td><td>3</td><td>3/3</td><td>16000</td><td>3300</td><td>0.9994 (0.9981-1.0000)</td><td>included</td></tr><tr><td>E4</td><td>0.0005</td><td>2</td><td>0.001</td><td>1000</td><td>3</td><td>1/3</td><td>16000</td><td>&gt;= 11633</td><td>0.8411 (0.5758-0.9998)</td><td>excluded (only 1 of 3 runs reached val 0.99 within 16000 steps)</td></tr><tr><td>E2</td><td>0.001</td><td>0.1</td><td>0.0001</td><td>10000</td><td>3</td><td>3/3</td><td>40000</td><td>22200</td><td>0.9990 (0.9983-0.9994)</td><td>included</td></tr><tr><td>E2</td><td>0.001</td><td>0.3</td><td>0.0003</td><td>3333</td><td>3</td><td>3/3</td><td>20000</td><td>7167</td><td>0.9999 (0.9998-1.0000)</td><td>included</td></tr><tr><td>E4</td><td>0.001</td><td>0.5</td><td>0.0005</td><td>2000</td><td>3</td><td>3/3</td><td>16000</td><td>4033</td><td>0.9999 (0.9996-1.0000)</td><td>included</td></tr><tr><td>E1</td><td>0.001</td><td>1</td><td>0.001</td><td>1000</td><td>10</td><td>10/10</td><td>6000</td><td>2170</td><td>0.9979 (0.9880-1.0000)</td><td>included</td></tr><tr><td>E4</td><td>0.001</td><td>2</td><td>0.002</td><td>500</td><td>3</td><td>0/3</td><td>16000</td><td>&gt;= 16000</td><td>0.7182 (0.5266-0.9177)</td><td>excluded (only 0 of 3 runs reached val 0.99 within 16000 steps)</td></tr><tr><td>E1</td><td>0.001</td><td>3</td><td>0.003</td><td>333</td><td>5</td><td>0/5</td><td>6000</td><td>&gt;= 6000</td><td>0.1799 (0.1113-0.2723)</td><td>excluded (only 0 of 5 runs reached val 0.99 within 6000 steps)</td></tr><tr><td>E4</td><td>0.002</td><td>0.5</td><td>0.001</td><td>1000</td><td>3</td><td>3/3</td><td>16000</td><td>2267</td><td>1.0000 (1.0000-1.0000)</td><td>included</td></tr><tr><td>E4</td><td>0.002</td><td>1</td><td>0.002</td><td>500</td><td>3</td><td>3/3</td><td>16000</td><td>1100</td><td>0.9992 (0.9976-1.0000)</td><td>included</td></tr></tbody></table></div>
+        <p class="note">For early-stopped runs, Val acc at stop / end is measured at the stop step rather than the full budget.</p>
+      </details>
+    </section>
+
+    <section id="predictions">
+      <h2>Pre-registered predictions</h2>
+      <p class="prose">
+        All 16 predictions were frozen in <a href="https://github.com/alinoor4/grokking-repo/blob/main/PREDICTIONS.md">PREDICTIONS.md</a> before launching the queue: 13 held and 3 failed (all three misses occurred in E3, where generalization began earlier at <code>alpha = 0.5</code> and broke down sooner at <code>alpha = 0.25</code> than expected).
+      </p>
+      <div class="filters">
+        <button class="filter-btn active" type="button" data-filter="all">All (16)</button>
+        <button class="filter-btn" type="button" data-filter="held">Held (13)</button>
+        <button class="filter-btn" type="button" data-filter="failed">Failed (3)</button>
+      </div>
+      <div class="table-wrap card-table"><table><thead><tr><th>ID</th><th>Exp</th><th>Prediction</th><th>Confidence</th><th>Outcome</th><th>Measured</th></tr></thead><tbody><tr data-status="held"><td><strong>P1</strong></td><td>E1</td><td>wd = 0: none of the 10 seeds reaches val ≥ 0.5 by step 5999, and all 10 reach train ≥ 0.99 by step 1500.</td><td>90%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.5: 0/10; train&gt;=0.99 by 1500: 10/10</td></tr><tr data-status="held"><td><strong>P2</strong></td><td>E1</td><td>wd = 1: all 10 seeds reach val ≥ 0.99 by step 5999; their mean t_val99 is between 1400 and 2600; t_val99 / t_train99 ≤ 2 for every seed.</td><td>80%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.99: 10/10; mean t_val99=2170; max ratio=1.692</td></tr><tr data-status="held"><td><strong>P3</strong></td><td>E1</td><td>wd = 3: none of the 5 seeds reaches train ≥ 0.9 by step 5999.</td><td>85%</td><td><span class="pill pill-held">held</span></td><td class="mono">train&gt;=0.90: 0/5</td></tr><tr data-status="held"><td><strong>P4</strong></td><td>E1</td><td>wd = 0.1: none of the 5 seeds reaches val ≥ 0.5 by step 5999.</td><td>90%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.50: 0/5</td></tr><tr data-status="held"><td><strong>P5</strong></td><td>E1</td><td>wd = 0.3: at most 2 of the 5 seeds reach val ≥ 0.99 by step 5999.</td><td>60%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.99: 0/5</td></tr><tr data-status="held"><td><strong>P6</strong></td><td>E2</td><td>Every seed reaches val ≥ 0.99 within its budget (wd = 0.3: 20k steps; wd = 0.1: 40k).</td><td>75%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.99: 6/6</td></tr><tr data-status="held"><td><strong>P7</strong></td><td>E2</td><td>The median of t_val99 / t_train99 is larger at wd = 0.1 than at wd = 0.3, larger at wd = 0.3 than at wd = 1 (E1), and at least 10 at wd = 0.1.</td><td>75%</td><td><span class="pill pill-held">held</span></td><td class="mono">medians: wd=0.1 22.111, wd=0.3 6.364, wd=1 1.29</td></tr><tr data-status="held"><td><strong>P8</strong></td><td>E2</td><td>wd = 0: none of the 3 seeds reaches val ≥ 0.5 within 30k steps.</td><td>80%</td><td><span class="pill pill-held">held</span></td><td class="mono">val&gt;=0.50: 0/3</td></tr><tr data-status="held"><td><strong>P9</strong></td><td>E1, E2</td><td>Every run with lr = 1e-3 and wd ∈ {0.1, 0.3, 1} that reaches val ≥ 0.5 has a total norm between 30 and 40 at t_val50.</td><td>70%</td><td><span class="pill pill-held">held</span></td><td class="mono">16/20 reached; norm [32.21, 37.44]</td></tr><tr data-status="failed"><td><strong>P10</strong></td><td>E3</td><td>α ∈ {1.0, 0.7}: val &lt; 0.1 at step 5999 in all 10 runs.</td><td>85%</td><td><span class="pill pill-failed">failed</span></td><td class="mono">max final val=0.1254 (n=10)</td></tr><tr data-status="failed"><td><strong>P11</strong></td><td>E3</td><td>α = 0.5 (norm ≈ 43): val &lt; 0.5 at step 5999 in all 5 seeds.</td><td>65%</td><td><span class="pill pill-failed">failed</span></td><td class="mono">max final val=0.9446 (n=5)</td></tr><tr data-status="failed"><td><strong>P12</strong></td><td>E3</td><td>α = 0.35 and α = 0.25: for each, val ≥ 0.9 at step 5999 in at least 4 of 5 seeds.</td><td>55%</td><td><span class="pill pill-failed">failed</span></td><td class="mono">val&gt;=0.90: alpha=0.35 (4/5), alpha=0.25 (0/5)</td></tr><tr data-status="held"><td><strong>P13</strong></td><td>E3</td><td>For α ≤ 0.35, every run that reaches val ≥ 0.5 does so no later than it reaches train ≥ 0.99 (or train never reaches 0.99).</td><td>60%</td><td><span class="pill pill-held">held</span></td><td class="mono">0/9 reached val&gt;=0.5 after train&gt;=0.99</td></tr><tr data-status="held"><td><strong>P14</strong></td><td>E3</td><td>α = 0.15 (norm ≈ 13): train &lt; 0.99 at step 5999 in at least 3 of 5 seeds.</td><td>50%</td><td><span class="pill pill-held">held</span></td><td class="mono">final train&lt;0.99: 5/5</td></tr><tr data-status="held"><td><strong>P15</strong></td><td>E4</td><td>Over all decay configs in which every run reaches val ≥ 0.99, the OLS slope of ln t_val99 on ln(1/(lr·wd)) is between 0.8 and 1.2.</td><td>65%</td><td><span class="pill pill-held">held</span></td><td class="mono">slope=0.982 (t-CI [0.905, 1.059]; 8 configs)</td></tr><tr data-status="held"><td><strong>P16</strong></td><td>E4</td><td>Configs with the same lr·wd and wd ≤ 1 have mean t_val99 within a factor of 1.5 of each other.</td><td>60%</td><td><span class="pill pill-held">held</span></td><td class="mono">lr*wd=0.0005: 1.222; lr*wd=0.001: 1.045</td></tr></tbody></table></div>
+    </section>
+
+    <section id="reproduce">
+      <h2>Setup, limitations &amp; reproduction</h2>
+      <div class="two-col">
+        <div class="card">
+          <h3>Experimental setup</h3>
+          <ul>
+            <li><strong>Task &amp; model:</strong> <code>a / b = c (mod 97)</code>, 50/50 split; 2-layer causal transformer (<code>d_model = 64</code>, 4 heads, 29 parameter tensors).</li>
+            <li><strong>Optimizer:</strong> AdamW (<code>betas = (0.9, 0.98)</code>), 10-step linear warmup, batch size 512, evaluated every 100 steps (&plusmn; 100 steps eval resolution).</li>
+            <li><strong>Compute:</strong> 100/100 runs (16.37 CPU-hours total; Tier 1 8.52h, Tier 2 2.99h, Tier 3 4.87h) on Python 3.14.7, PyTorch 2.15.0+cpu.</li>
+            <li><strong>v1 reproduction:</strong> Event times match all 8 v1 runs within &plusmn; 100 steps via <code>check_v1.py</code>; late float32 trajectories diverge across CPUs while matching original v1 code bit-for-bit on this machine.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Limitations</h3>
+          <ul>
+            <li>Single task (<code>div mod 97</code>), single 50% train split, and single model size (<code>d_model = 64</code>).</li>
+            <li>100-step evaluation resolution on all threshold times.</li>
+            <li>Small sample sizes per condition (3&ndash;10 seeds).</li>
+            <li>Uniform norm projection holds total norm fixed, whereas AdamW decays parameter groups differentially; E3 is consistent with small norm being sufficient in this setup, not the mechanism.</li>
+            <li>Euclidean L2 norm is not a universal proxy (<a href="https://arxiv.org/abs/2506.05718">Tikeng Notsawo et al. 2025</a>).</li>
+            <li>No mechanistic interpretability analysis (<a href="https://arxiv.org/abs/2301.05217">Nanda et al. 2023</a>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Reproduce locally</h3>
+      <pre>pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt -r requirements-dev.txt
+
+PYTHONUTF8=1 python src/run_grid.py --max-tier 3 --workers 5
+PYTHONUTF8=1 python src/check_v1.py
+PYTHONUTF8=1 python src/analyze.py
+PYTHONUTF8=1 python src/plot_results.py
+PYTHONUTF8=1 python src/render_readme.py --check
+PYTHONUTF8=1 python src/render_pages.py --check
+PYTHONUTF8=1 python -m pytest -m "not slow"</pre>
+
+      <h3>References</h3>
+      <ol class="refs">
+        <li>Power, A., Burda, Y., Edwards, H., Babuschkin, I., &amp; Misra, V. (2022). <em>Grokking: Generalization Beyond Overfitting on Small Algorithmic Datasets.</em> <a href="https://arxiv.org/abs/2201.02177">arXiv:2201.02177</a></li>
+        <li>Liu, Z., Michaud, E. J., &amp; Tegmark, M. (2023). <em>Omnigrok: Grokking Beyond Algorithmic Data.</em> <a href="https://arxiv.org/abs/2210.01117">arXiv:2210.01117</a></li>
+        <li>Loshchilov, I., &amp; Hutter, F. (2019). <em>Decoupled Weight Decay Regularization.</em> <a href="https://arxiv.org/abs/1711.05101">arXiv:1711.05101</a></li>
+        <li>Nanda, N., Chan, L., Lieberum, T., Smith, J., &amp; Steinhardt, J. (2023). <em>Progress measures for grokking via mechanistic interpretability.</em> <a href="https://arxiv.org/abs/2301.05217">arXiv:2301.05217</a></li>
+        <li>Tikeng Notsawo, P. J., Dumas, G., &amp; Rabusseau, G. (2025). <em>Grokking Beyond the Euclidean Norm of Model Parameters.</em> <a href="https://arxiv.org/abs/2506.05718">arXiv:2506.05718</a></li>
+      </ol>
+    </section>
+
+    <footer>
+      Generated from <code>results/summary.json</code> and <code>PREDICTIONS.md</code> by <code>src/render_pages.py</code>.
+    </footer>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <div class="lightbox-cap" id="lightbox-cap"></div>
+        <button class="lightbox-close" id="lightbox-close" type="button">Close</button>
+      </div>
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </div>
+  <script>
+(function () {
+  var buttons = document.querySelectorAll(".filter-btn");
+  var rows = document.querySelectorAll("tr[data-status]");
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var want = btn.getAttribute("data-filter");
+      buttons.forEach(function (b) { b.classList.toggle("active", b === btn); });
+      rows.forEach(function (r) {
+        var show = want === "all" || r.getAttribute("data-status") === want;
+        r.classList.toggle("hidden", !show);
+      });
+    });
+  });
+
+  var box = document.getElementById("lightbox");
+  var boxImg = document.getElementById("lightbox-img");
+  var boxCap = document.getElementById("lightbox-cap");
+  var closeBtn = document.getElementById("lightbox-close");
+  function closeBox() { box.classList.remove("open"); }
+  document.querySelectorAll(".fig-card img").forEach(function (img) {
+    img.addEventListener("click", function () {
+      boxImg.src = img.src;
+      boxImg.alt = img.alt;
+      var cap = img.parentElement.querySelector(".fig-cap");
+      boxCap.textContent = cap ? cap.textContent : img.alt;
+      box.classList.add("open");
+    });
+  });
+  closeBtn.addEventListener("click", closeBox);
+  box.addEventListener("click", function (e) { if (e.target === box) closeBox(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeBox(); });
+})();
+</script>
+</body>
+</html>
