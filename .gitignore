@@ -3,3 +3,6 @@ __pycache__/
 *.pt
 *.log
 .DS_Store
+.venv/
+.pytest_cache/
+*.tmp
