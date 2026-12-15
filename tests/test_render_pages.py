@@ -20,6 +20,10 @@ def test_pages_html_integrity():
     assert render_pages.TITLE in text
     assert "n/a" in text
     assert "NaN" not in text and "None" not in text
+    assert "prefers-reduced-motion" in text
+    assert "@media (hover: hover)" in text
+    assert "tabular-nums" in text
+    assert "text-wrap: balance" in text
     assert not re.search(r"\b(proves|clearly|dramatic)\b", text, re.I)
     srcs = re.findall(r'src="(figures/[^"]+)"', text)
     assert len(srcs) == len(render_pages.FIGURES)

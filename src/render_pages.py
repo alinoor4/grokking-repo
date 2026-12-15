@@ -26,20 +26,23 @@ REPO_URL = "https://github.com/alinoor4/grokking-repo"
 
 CSS = """
 :root {
-  --bg: #fafaf8;
+  --bg: #fcfcfc;
   --surface: #ffffff;
-  --surface-soft: #f3f4f6;
-  --ink: #171b20;
-  --muted: #555e6a;
-  --border: #e5e7eb;
-  --accent: #005a8d;
-  --accent-soft: #eef6fb;
-  --warn-border: #d97706;
-  --held: #166534;
-  --held-bg: #ecfdf3;
-  --failed: #991b1b;
-  --failed-bg: #fef2f2;
-  --radius: 10px;
+  --inset: #f7f7f5;
+  --ink: #111111;
+  --secondary: #5c6370;
+  --muted: #8a9099;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 16px -4px rgba(0, 0, 0, 0.04);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --held: #15803d;
+  --held-dot: #16a34a;
+  --held-bg: rgba(22, 163, 74, 0.09);
+  --failed: #b91c1c;
+  --failed-dot: #dc2626;
+  --failed-bg: rgba(220, 38, 38, 0.09);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -48,34 +51,41 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 16px;
+  font-size: 15.5px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 code, pre, .mono {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 code {
-  background: var(--surface-soft);
-  padding: 0.14em 0.38em;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  padding: 0.12em 0.36em;
   border-radius: 5px;
-  font-size: 0.87em;
+  font-size: 0.85em;
 }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
+a { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(0, 0, 0, 0.24); text-underline-offset: 3px; }
+button, a, summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 .nav {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 250, 248, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--border);
+  background: rgba(252, 252, 252, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
 }
 .nav-inner {
-  max-width: 960px;
+  max-width: 820px;
   margin: 0 auto;
-  padding: 0.75rem 1.25rem;
+  padding: 0.72rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -84,120 +94,107 @@ a:hover { text-decoration: underline; }
 }
 .nav-brand {
   font-weight: 600;
-  font-size: 0.92rem;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-.nav-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.05rem;
   font-size: 0.88rem;
+  letter-spacing: -0.015em;
+  text-decoration: none;
 }
-.nav-links a { color: var(--muted); font-weight: 500; }
-.nav-links a:hover { color: var(--ink); text-decoration: none; }
-.container {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2.5rem 1.25rem 4.5rem;
-}
-.hero { margin-bottom: 2.4rem; }
+.nav-links { display: flex; flex-wrap: wrap; gap: 1.05rem; font-size: 0.84rem; }
+.nav-links a { color: var(--secondary); font-weight: 500; text-decoration: none; transition: color 150ms var(--ease-out); }
+.container { max-width: 820px; margin: 0 auto; padding: 3rem 1.25rem 5rem; }
 .eyebrow {
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  margin-bottom: 0.65rem;
+  font-size: 0.77rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin-bottom: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 h1 {
-  font-family: "Newsreader", Georgia, "Times New Roman", serif;
-  font-size: clamp(1.9rem, 3.6vw, 2.65rem);
-  line-height: 1.16;
-  letter-spacing: -0.02em;
-  margin: 0 0 1rem;
-  max-width: 24ch;
+  font-size: clamp(1.75rem, 3.4vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  margin: 0 0 1.05rem;
 }
 h2 {
-  font-family: "Newsreader", Georgia, "Times New Roman", serif;
-  font-size: 1.55rem;
+  font-size: 1.32rem;
+  font-weight: 600;
   line-height: 1.25;
-  margin: 3.1rem 0 0.65rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 4rem 0 0.7rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
 }
 h3 {
-  font-size: 1.02rem;
+  font-size: 0.94rem;
   font-weight: 600;
-  margin: 1.4rem 0 0.5rem;
+  letter-spacing: -0.01em;
+  margin: 1.5rem 0 0.55rem;
 }
 .lead {
-  color: var(--muted);
-  font-size: 1.05rem;
-  max-width: 66ch;
-  margin: 0 0 1.25rem;
+  color: var(--secondary);
+  font-size: 1.03rem;
+  line-height: 1.62;
+  max-width: 64ch;
+  text-wrap: pretty;
+  margin: 0 0 1.4rem;
 }
-.prose { max-width: 66ch; color: #2b313a; margin: 0 0 1rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+.prose {
+  max-width: 64ch;
+  color: #2f353d;
+  text-wrap: pretty;
+  margin: 0 0 1.15rem;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
 .btn {
   display: inline-flex;
   align-items: center;
-  padding: 0.48rem 0.9rem;
-  border-radius: 7px;
-  font-size: 0.88rem;
+  gap: 0.4rem;
+  padding: 0.44rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
   font-weight: 500;
-  border: 1px solid var(--border);
+  text-decoration: none;
+  border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
+  box-shadow: var(--shadow-soft);
+  transition: transform 150ms var(--ease-out), border-color 150ms var(--ease-out), background 150ms var(--ease-out);
 }
-.btn:hover { border-color: #cbd5e1; text-decoration: none; }
 .btn-primary { background: var(--ink); color: #ffffff; border-color: var(--ink); }
-.btn-primary:hover { background: #2c333d; }
-.kpi-grid {
+.btn:active, .copy-btn:active, .seg-btn:active, .lightbox-close:active { transform: scale(0.97); }
+.kpi-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-  gap: 0.9rem;
-  margin: 1.5rem 0 2rem;
-}
-.kpi {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1rem 1.05rem;
-}
-.kpi-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-}
-.kpi-value {
-  font-family: "Newsreader", Georgia, serif;
-  font-size: 1.7rem;
-  font-weight: 600;
-  line-height: 1.2;
-  margin: 0.3rem 0 0.25rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 2.35rem 0 2rem;
   font-variant-numeric: tabular-nums;
 }
-.kpi-sub { font-size: 0.83rem; color: var(--muted); line-height: 1.4; }
+.kpi { padding: 1.05rem 1rem 1.05rem 0; }
+.kpi + .kpi { padding-left: 1rem; border-left: 1px solid var(--line); }
+.kpi-label { font-size: 0.76rem; font-weight: 500; color: var(--muted); }
+.kpi-value { font-size: 1.45rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; margin: 0.28rem 0 0.22rem; }
+.kpi-sub { font-size: 0.79rem; color: var(--secondary); line-height: 1.4; }
 .callout {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--warn-border);
-  border-radius: var(--radius);
-  padding: 1.1rem 1.25rem;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.15rem 1.3rem;
   margin: 1.5rem 0;
 }
-.callout-title { font-weight: 600; margin: 0 0 0.5rem; font-size: 0.96rem; }
-.callout ul { margin: 0; padding-left: 1.15rem; color: #2b313a; }
-.callout li { margin-bottom: 0.35rem; font-size: 0.93rem; }
+.callout-title { font-weight: 600; font-size: 0.92rem; letter-spacing: -0.01em; margin: 0 0 0.5rem; }
+.callout ul { margin: 0; padding-left: 1.1rem; color: #363c45; }
+.callout li { margin-bottom: 0.38rem; font-size: 0.9rem; line-height: 1.55; }
+.callout li:last-child { margin-bottom: 0; }
 .fig-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.9rem;
-  margin: 1.15rem 0;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: var(--shadow-card);
+  margin: 1.35rem 0;
 }
 .fig-card img {
   width: 100%;
@@ -207,172 +204,317 @@ h3 {
   cursor: zoom-in;
 }
 .fig-cap {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin: 0.65rem 0.2rem 0.1rem;
+  font-size: 0.82rem;
+  color: var(--secondary);
+  padding: 0.55rem 0.45rem 0.25rem;
   line-height: 1.45;
 }
 details {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-  margin: 1rem 0 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.65rem 1rem;
+  margin: 1.1rem 0 1.4rem;
 }
 summary {
+  list-style: none;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.87rem;
   font-weight: 500;
-  font-size: 0.92rem;
-  color: var(--accent);
+  color: var(--ink);
   user-select: none;
 }
-details[open] summary { margin-bottom: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 0.65rem 0; }
+summary::-webkit-details-marker { display: none; }
+.chev { width: 15px; height: 15px; color: var(--muted); transition: transform 180ms var(--ease-out); flex-shrink: 0; }
+details[open] .chev { transform: rotate(90deg); }
+details[open] summary { margin-bottom: 0.8rem; }
+.table-wrap { overflow-x: auto; margin: 0.55rem 0; }
+.card-table {
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  overflow-x: auto;
+  margin: 1rem 0;
+}
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   font-variant-numeric: tabular-nums;
-  background: var(--surface);
 }
 th, td {
   text-align: left;
-  padding: 0.52rem 0.65rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.54rem 0.7rem;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 th {
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
-  background: var(--surface-soft);
+  background: var(--inset);
   white-space: nowrap;
 }
 tr:last-child td { border-bottom: 0; }
-.card-table {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  margin: 1rem 0;
-}
 .pill {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.12rem 0.52rem;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  white-space: nowrap;
 }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
 .pill-held { background: var(--held-bg); color: var(--held); }
+.pill-held::before { background: var(--held-dot); }
 .pill-failed { background: var(--failed-bg); color: var(--failed); }
-.filters { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.8rem 0 0.9rem; }
-.filter-btn {
-  border: 1px solid var(--border);
+.pill-failed::before { background: var(--failed-dot); }
+.seg {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  margin: 0.5rem 0 0.85rem;
+}
+.seg-indicator {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: calc(100% - 6px);
+  border-radius: 6px;
   background: var(--surface);
-  color: var(--muted);
-  padding: 0.34rem 0.78rem;
-  border-radius: 999px;
-  font-size: 0.83rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  transition: transform 200ms var(--ease-out), width 200ms var(--ease-out);
+  pointer-events: none;
+}
+.seg-btn {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
+  padding: 0.3rem 0.78rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
+  transition: color 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
-.filter-btn.active {
-  background: var(--ink);
-  color: #ffffff;
-  border-color: var(--ink);
-}
-.two-col {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem;
-  margin: 1rem 0;
-}
+.seg-btn.active { color: var(--ink); }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin: 1rem 0 1.4rem; }
 .card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
   padding: 1.05rem 1.2rem;
 }
-.card ul { margin: 0.4rem 0 0; padding-left: 1.15rem; font-size: 0.91rem; color: #2b313a; }
-.card li { margin-bottom: 0.4rem; }
+.card h3 { margin-top: 0; }
+.card ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; color: #363c45; }
+.card li { margin-bottom: 0.42rem; }
+.code-wrap {
+  background: #14171a;
+  color: #ebedf0;
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin: 0.75rem 0 1.4rem;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.77rem;
+  color: #9ca3af;
+}
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e5e7eb;
+  border-radius: 6px;
+  padding: 0.24rem 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 150ms var(--ease-out), transform 150ms var(--ease-out);
+}
+.copy-btn svg { width: 13px; height: 13px; transition: transform 150ms var(--ease-out); }
 pre {
-  background: #171b20;
-  color: #f3f4f6;
-  padding: 1rem 1.15rem;
-  border-radius: var(--radius);
+  margin: 0;
+  padding: 0.95rem 1rem;
   overflow-x: auto;
-  font-size: 0.84rem;
-  line-height: 1.55;
+  font-size: 0.81rem;
+  line-height: 1.58;
 }
-.note { font-size: 0.84rem; color: var(--muted); margin: 0.4rem 0 0.8rem; }
-.refs { padding-left: 1.2rem; font-size: 0.92rem; color: #2b313a; }
+.note { font-size: 0.81rem; color: var(--muted); margin: 0.45rem 0 0.7rem; }
+.refs { padding-left: 1.15rem; font-size: 0.89rem; color: #2f353d; }
 .refs li { margin-bottom: 0.45rem; }
-footer {
-  margin-top: 3rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.84rem;
-  color: var(--muted);
-}
+footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); font-size: 0.81rem; color: var(--muted); }
 .lightbox {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(15, 18, 22, 0.82);
-  display: none;
+  background: rgba(15, 17, 20, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out);
 }
-.lightbox.open { display: flex; }
+.lightbox.open { opacity: 1; pointer-events: auto; }
 .lightbox-inner {
-  max-width: 1120px;
+  max-width: 1080px;
   max-height: 92vh;
-  background: #ffffff;
-  border-radius: 10px;
-  padding: 0.9rem;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  transform: scale(0.96);
+  transition: transform 180ms var(--ease-out);
 }
-.lightbox-inner img { max-width: 100%; max-height: 80vh; object-fit: contain; }
-.lightbox-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
-.lightbox-cap { font-size: 0.85rem; color: var(--muted); }
+.lightbox.open .lightbox-inner { transform: scale(1); }
+.lightbox-inner img { max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 6px; }
+.lightbox-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.2rem 0.35rem; }
+.lightbox-cap { font-size: 0.82rem; color: var(--secondary); }
 .lightbox-close {
-  border: 1px solid var(--border);
-  background: var(--surface-soft);
+  border: 1px solid var(--line-strong);
+  background: var(--inset);
   color: var(--ink);
   border-radius: 6px;
   padding: 0.25rem 0.65rem;
   cursor: pointer;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  flex-shrink: 0;
 }
 .hidden { display: none; }
+@media (max-width: 720px) {
+  .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi { padding: 0.9rem 0.75rem; border-bottom: 1px solid var(--line); }
+  .kpi:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .kpi:nth-child(n+3) { border-bottom: 0; }
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover { text-decoration-color: var(--ink); }
+  .nav-links a:hover { color: var(--ink); }
+  .btn:hover { border-color: rgba(0, 0, 0, 0.28); }
+  .btn-primary:hover { background: #26292e; border-color: #26292e; }
+  .copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
+  .seg-btn:hover { color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
 """
 
 JS = """
 (function () {
-  var buttons = document.querySelectorAll(".filter-btn");
+  var seg = document.querySelector(".seg");
+  var indicator = document.querySelector(".seg-indicator");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".seg-btn"));
   var rows = document.querySelectorAll("tr[data-status]");
+
+  function moveIndicator(btn) {
+    if (!seg || !indicator || !btn) return;
+    var left = btn.offsetLeft;
+    indicator.style.width = btn.offsetWidth + "px";
+    indicator.style.transform = "translateX(" + left + "px)";
+  }
+
+  function applyFilter(want) {
+    buttons.forEach(function (b) {
+      var active = b.getAttribute("data-filter") === want;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+      if (active) moveIndicator(b);
+    });
+    rows.forEach(function (r) {
+      var show = want === "all" || r.getAttribute("data-status") === want;
+      r.classList.toggle("hidden", !show);
+    });
+  }
+
   buttons.forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var want = btn.getAttribute("data-filter");
-      buttons.forEach(function (b) { b.classList.toggle("active", b === btn); });
-      rows.forEach(function (r) {
-        var show = want === "all" || r.getAttribute("data-status") === want;
-        r.classList.toggle("hidden", !show);
-      });
+      applyFilter(btn.getAttribute("data-filter"));
     });
   });
+  window.addEventListener("resize", function () {
+    var active = document.querySelector(".seg-btn.active");
+    if (active) moveIndicator(active);
+  });
+  if (buttons.length) {
+    requestAnimationFrame(function () { moveIndicator(buttons[0]); });
+  }
+
+  var copyBtn = document.getElementById("copy-cmd");
+  var copyText = document.getElementById("repro-code");
+  var copyIcon = document.getElementById("copy-icon");
+  var checkIcon = document.getElementById("check-icon");
+  var copyLabel = document.getElementById("copy-label");
+  var copyTimer = 0;
+
+  if (copyBtn && copyText) {
+    copyBtn.addEventListener("click", function () {
+      var raw = copyText.textContent || "";
+      function showCopied() {
+        copyIcon.classList.add("hidden");
+        checkIcon.classList.remove("hidden");
+        copyLabel.textContent = "Copied";
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          checkIcon.classList.add("hidden");
+          copyIcon.classList.remove("hidden");
+          copyLabel.textContent = "Copy";
+        }, 1800);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).then(showCopied).catch(showCopied);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = raw;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        showCopied();
+      }
+    });
+  }
 
   var box = document.getElementById("lightbox");
   var boxImg = document.getElementById("lightbox-img");
   var boxCap = document.getElementById("lightbox-cap");
   var closeBtn = document.getElementById("lightbox-close");
-  function closeBox() { box.classList.remove("open"); }
+  function closeBox() {
+    box.classList.remove("open");
+    box.setAttribute("aria-hidden", "true");
+  }
   document.querySelectorAll(".fig-card img").forEach(function (img) {
     img.addEventListener("click", function () {
       boxImg.src = img.src;
@@ -380,6 +522,7 @@ JS = """
       var cap = img.parentElement.querySelector(".fig-cap");
       boxCap.textContent = cap ? cap.textContent : img.alt;
       box.classList.add("open");
+      box.setAttribute("aria-hidden", "false");
     });
   });
   closeBtn.addEventListener("click", closeBox);
@@ -387,6 +530,10 @@ JS = """
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeBox(); });
 })();
 """
+
+CHEVRON_SVG = '<svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg>'
+COPY_SVG = '<svg id="copy-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5H3a1.5 1.5 0 01-1.5-1.5V3A1.5 1.5 0 013 1.5h6A1.5 1.5 0 0110.5 3v.5"/></svg>'
+CHECK_SVG = '<svg id="check-icon" class="hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"/></svg>'
 
 
 def _esc(s):
@@ -399,11 +546,10 @@ def _table(headers, rows, card=False):
     for row in rows:
         if isinstance(row, dict):
             attrs = " ".join(f'{k}="{_esc(v)}"' for k, v in row.get("attrs", {}).items())
-            cells = row["cells"]
-            trs.append(f"<tr {attrs}>{''.join(cells)}</tr>")
+            trs.append(f"<tr {attrs}>{''.join(row['cells'])}</tr>")
         else:
             trs.append(f"<tr>{''.join(f'<td>{_esc(c)}</td>' for c in row)}</tr>")
-    cls = 'table-wrap card-table' if card else 'table-wrap'
+    cls = "card-table" if card else "table-wrap"
     return f'<div class="{cls}"><table><thead><tr>{th}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
 
 
@@ -541,7 +687,7 @@ def render_html(s, pred_rows):
   <title>{_esc(TITLE)}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>{CSS}</style>
 </head>
 <body>
@@ -562,31 +708,31 @@ def render_html(s, pred_rows):
 
   <main class="container" id="top">
     <header class="hero">
-      <div class="eyebrow">Empirical &amp; Interventional Study &middot; a / b mod 97 &middot; {c['finished']} CPU Runs ({c['cpu_hours']:.2f}h)</div>
+      <div class="eyebrow">a / b mod 97 &middot; 2-layer transformer &middot; {c['finished']} CPU runs &middot; {c['cpu_hours']:.2f}h</div>
       <h1>{_esc(TITLE)}</h1>
       <p class="lead">
-        A multi-seed study of grokking (<a href="https://arxiv.org/abs/2201.02177">Power et al. 2022</a>) on modular division
-        <code>a / b = c (mod 97)</code> across {c['finished']} single-thread CPU runs. Under AdamW, generalization time scales inversely
-        with <code>lr &middot; wd</code>, while removing weight decay and pinning the total L2 norm induces generalization inside a narrow norm band.
+        A multi-seed study of grokking (<a href="https://arxiv.org/abs/2201.02177">Power et al. 2022</a>) on modular division:
+        how generalization delay depends on AdamW weight decay, why total parameter norm drops during training,
+        and whether constraining that norm alone induces generalization.
       </p>
       <div class="actions">
-        <a class="btn btn-primary" href="{_esc(REPO_URL)}">View repository on GitHub</a>
-        <a class="btn" href="{_esc(REPO_URL)}/blob/main/PREDICTIONS.md">Pre-registered PREDICTIONS.md</a>
+        <a class="btn btn-primary" href="{_esc(REPO_URL)}">GitHub repository</a>
+        <a class="btn" href="{_esc(REPO_URL)}/blob/main/PREDICTIONS.md">Pre-registered predictions</a>
         <a class="btn" href="{_esc(REPO_URL)}/blob/main/results/summary.json">summary.json</a>
       </div>
     </header>
 
     <section id="overview">
-      <div class="kpi-grid">
+      <div class="kpi-strip">
         <div class="kpi">
           <div class="kpi-label">Timescale slope (E4)</div>
           <div class="kpi-value">{sl['estimate']:.3f}</div>
-          <div class="kpi-sub">95% t-CI [{sl['ci95_t'][0]:.3f}, {sl['ci95_t'][1]:.3f}] across {fit['n_configs']} complete configs ({fit['n_points']} runs)</div>
+          <div class="kpi-sub">95% t-CI [{sl['ci95_t'][0]:.3f}, {sl['ci95_t'][1]:.3f}] across {fit['n_configs']} configs ({fit['n_points']} runs)</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Median delay ratio</div>
           <div class="kpi-value">{e1_wd1['delay_ratio']['median']:.3f}&times; &rarr; {e2_wd01['delay_ratio']['median']:.3f}&times;</div>
-          <div class="kpi-sub"><code>t_val99 / t_train99</code> grows from <code>wd = 1</code> ({e1_wd1['n']} seeds) to <code>wd = 0.1</code> ({e2_wd01['n']} seeds)</div>
+          <div class="kpi-sub"><code>t_val99 / t_train99</code> from <code>wd = 1</code> ({e1_wd1['n']} seeds) to <code>wd = 0.1</code> ({e2_wd01['n']} seeds)</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">E3 norm-pinned peak</div>
@@ -596,16 +742,16 @@ def render_html(s, pred_rows):
         <div class="kpi">
           <div class="kpi-label">Pre-registered</div>
           <div class="kpi-value">{held} / {evaluable} held</div>
-          <div class="kpi-sub">{failed} failed in E3 (P10&ndash;P12); 0 dropped or un-evaluable</div>
+          <div class="kpi-sub">{failed} failed in E3 (P10&ndash;P12); 0 dropped</div>
         </div>
       </div>
 
       <div class="callout">
         <div class="callout-title">Why v1&rsquo;s &ldquo;direct evidence&rdquo; claim was withdrawn</div>
         <ul>
-          <li><strong>Mostly mechanical embedding decay:</strong> Across {init['n_seeds']} initializations, the token embedding starts at mean L2 norm {init['norms']['embedding']['mean']:.2f} of {init['norms']['total']['mean']:.2f} total ({100 * init['embedding_sq_ratio']['mean']:.1f}% of initial squared norm). At <code>wd = 1</code>, it tracks AdamW&rsquo;s decay-only reference closely through step 2000 ({m1['embedding_ratio']['1000']:.3f} at 1000, {m1['embedding_ratio']['2000']:.3f} at 2000) while the output head grows from {m1['head_norm']['0']:.2f} to {m1['head_norm']['5999']:.2f}.</li>
-          <li><strong>Correlation is not mechanism:</strong> At <code>wd = 0</code>, total norm rises to [{min(wd0_finals):.2f}, {max(wd0_finals):.2f}] with mean val acc {e1['lr=0.001,wd=0']['final_val_acc']['mean']:.4f}; at <code>wd = 1</code>, it drops to [{min(wd1_finals):.2f}, {max(wd1_finals):.2f}]. E3 tests total norm directly at <code>wd = 0</code>.</li>
-          <li><strong>Short plateau at <code>wd = 1</code>:</strong> Median delay ratio in E1 is only {e1_wd1['delay_ratio']['median']:.3f}; the long memorization plateau emerges at weaker decay in E2 ({e2_wd03['delay_ratio']['median']:.3f} at <code>wd = 0.3</code>, {e2_wd01['delay_ratio']['median']:.3f} at <code>wd = 0.1</code>).</li>
+          <li><strong>Mostly mechanical embedding decay:</strong> Across {init['n_seeds']} initializations, the token embedding starts at mean L2 norm {init['norms']['embedding']['mean']:.2f} of {init['norms']['total']['mean']:.2f} total ({100 * init['embedding_sq_ratio']['mean']:.1f}% of initial squared norm). At <code>wd = 1</code>, it tracks AdamW&rsquo;s decay-only reference through step 2000 ({m1['embedding_ratio']['1000']:.3f} at 1000, {m1['embedding_ratio']['2000']:.3f} at 2000) while the output head grows from {m1['head_norm']['0']:.2f} to {m1['head_norm']['5999']:.2f}.</li>
+          <li><strong>Correlation is not mechanism:</strong> At <code>wd = 0</code>, total norm rises to [{min(wd0_finals):.2f}, {max(wd0_finals):.2f}] with mean val acc {e1['lr=0.001,wd=0']['final_val_acc']['mean']:.4f}; at <code>wd = 1</code>, it falls to [{min(wd1_finals):.2f}, {max(wd1_finals):.2f}]. E3 tests total norm directly at <code>wd = 0</code>.</li>
+          <li><strong>Short plateau at <code>wd = 1</code>:</strong> Median delay ratio in E1 is only {e1_wd1['delay_ratio']['median']:.3f}; the long memorization plateau appears at weaker decay in E2 ({e2_wd03['delay_ratio']['median']:.3f} at <code>wd = 0.3</code>, {e2_wd01['delay_ratio']['median']:.3f} at <code>wd = 0.1</code>).</li>
         </ul>
       </div>
     </section>
@@ -616,13 +762,13 @@ def render_html(s, pred_rows):
         In E1 (6000 steps, 35 runs), all {e1_wd1['n']} seeds at <code>wd = 1</code> generalize with mean <code>t_val99 = {e1_wd1['t_val99']['mean']}</code> steps
         (95% CI [{e1_wd1['t_val99']['ci95'][0]}, {e1_wd1['t_val99']['ci95'][1]}], &plusmn; 100 steps eval resolution), whereas <code>wd = 0</code> ({e1['lr=0.001,wd=0']['t_val50']['k']}/{e1['lr=0.001,wd=0']['n']})
         and <code>wd = 0.1</code> ({e1['lr=0.001,wd=0.1']['t_val50']['k']}/{e1['lr=0.001,wd=0.1']['n']}) memorize without generalizing and <code>wd = 3</code> fails to fit training
-        (mean final train acc {e1['lr=0.001,wd=3']['final_train_acc']['mean']:.4f}). Given longer budgets in E2 (9 runs, early stopping after 5 consecutive evals &ge; 0.99),
-        all seeds at <code>wd = 0.3</code> ({e2_wd03['t_val99']['mean']} steps) and <code>wd = 0.1</code> ({e2_wd01['t_val99']['mean']} steps) generalize while <code>wd = 0</code> remains near chance through 30000 steps (mean val acc {e2_wd0['final_val_acc']['mean']:.4f}).
+        (mean final train acc {e1['lr=0.001,wd=3']['final_train_acc']['mean']:.4f}). With longer budgets in E2 (9 runs, early stopping after 5 consecutive evals &ge; 0.99),
+        all seeds at <code>wd = 0.3</code> ({e2_wd03['t_val99']['mean']} steps) and <code>wd = 0.1</code> ({e2_wd01['t_val99']['mean']} steps) generalize while <code>wd = 0</code> stays near chance through 30000 steps (mean val acc {e2_wd0['final_val_acc']['mean']:.4f}).
       </p>
-      {_fig("fig1_e1_sweep.png", "E1 training and validation accuracy curves", "E1 (lr = 1e-3, 6000 steps): lines show mean over seeds and shaded bands show min-max over seeds.")}
+      {_fig("fig1_e1_sweep.png", "E1 training and validation accuracy curves", "E1 (lr = 1e-3, 6000 steps): lines show mean over seeds and shaded bands show min-max over seeds. Click any figure to zoom.")}
       {_fig("fig2_e2_delay.png", "E1 and E2 per-seed trajectories on log steps", "One thin line per seed (no averaging, no bands). E2 runs stop early after 5 consecutive evals >= 0.99.")}
       <details>
-        <summary>Show E1 &amp; E2 summary tables (step times with 95% t-CIs; accuracies as mean and min-max)</summary>
+        <summary>{CHEVRON_SVG}<span>E1 &amp; E2 summary tables (step times with 95% t-CIs; accuracies as mean and min-max)</span></summary>
         <h3>E1: 6000-step weight-decay sweep</h3>
         {_table(["wd", "n", "t_train99", "t_val50", "t_val90", "t_val99", "delay_ratio", "Train acc (5999)", "Val acc (5999)"], e1_rows)}
         <h3>E2: Extended budgets with early stopping</h3>
@@ -634,9 +780,9 @@ def render_html(s, pred_rows):
     <section id="norm">
       <h2>Weight-norm composition &amp; E3 norm-pinning intervention</h2>
       <p class="prose">
-        With <code>lr &middot; wd = 1e-3</code>, AdamW alone shrinks every weight by a factor of <code>e</code> about every 1000 steps, and the token embedding tracks that curve closely until after generalization.
+        With <code>lr &middot; wd = 1e-3</code>, AdamW alone shrinks every weight by a factor of <code>e</code> about every 1000 steps, and the token embedding follows that curve closely until after generalization.
         All {s['predictions']['P9']['measured']['n_reached_val50']} qualifying E1/E2 runs cross <code>val &ge; 0.5</code> with total norm in [{s['predictions']['P9']['measured']['min_norm']:.2f}, {s['predictions']['P9']['measured']['max_norm']:.2f}], though group composition shifts across <code>wd</code>.
-        To test causality in E3 (35 runs, following <a href="https://arxiv.org/abs/2210.01117">Omnigrok</a>), weight decay is set to 0 and after initialization and every optimizer step all parameters are multiplied by one scalar so the total L2 norm equals <code>alpha &times; initial norm</code>.
+        In E3 (35 runs, following <a href="https://arxiv.org/abs/2210.01117">Omnigrok</a>), weight decay is set to 0 and after initialization and every optimizer step all parameters are multiplied by one scalar so the total L2 norm equals <code>alpha &times; initial norm</code>.
       </p>
       {_fig("fig3_norm_groups.png", "Per-group weight norms for wd=1 and wd=0", "Group L2 norms (mean over 10 seeds, no bands). Dashed = embedding decay-only reference; dotted = median t_val50 (1700 steps for wd = 1).")}
       {_fig("fig4_norm_vs_val.png", "Validation accuracy against total weight norm", "Decay trajectories (lr = 1e-3, Rule A) plotted against reversed total norm alongside E3 step-5999 endpoints (squares).")}
@@ -644,7 +790,7 @@ def render_html(s, pred_rows):
       <h3>E3 results by pinned norm ratio (6000 steps, wd = 0)</h3>
       {_table(["alpha", "n", "Pinned norm", "Val acc (5999)", "Train acc (5999)", "val >= 0.9", "train >= 0.99", "t_train99", "t_val50"], e3_rows, card=True)}
       <details>
-        <summary>Show parameter-group mechanics &amp; norms at t_val50 tables</summary>
+        <summary>{CHEVRON_SVG}<span>Parameter-group mechanics &amp; norms at t_val50 tables</span></summary>
         <h3>E1 embedding / decay-reference ratio and head norm</h3>
         {_table(["wd", "n", "500", "1000", "1500", "2000", "3000", "5999", "head (0)", "head (5999)", "norm @ train99", "norm @ val50"], mech_rows)}
         <p class="note">Cells with decay-only reference below 1% of initial embedding norm are shown as <code>n/a</code>.</p>
@@ -664,7 +810,7 @@ def render_html(s, pred_rows):
       <h3>Matched lr &middot; wd comparisons (with wd = 2 shown alongside wd &le; 1)</h3>
       {_table(["lr * wd", "Configs", "k/n val >= 0.99", "Mean t_val99", "Ratio (wd <= 1)"], pair_rows, card=True)}
       <details>
-        <summary>Show all 11 decay configurations (Rule B)</summary>
+        <summary>{CHEVRON_SVG}<span>All 11 decay configurations (Rule B)</span></summary>
         {_table(["Exp", "lr", "wd", "lr * wd", "1 / (lr * wd)", "n", "k/n val >= 0.99", "Budget", "Mean t_val99 (or LB)", "Val acc at stop / end", "Status"], e4_rows)}
         <p class="note">For early-stopped runs, Val acc at stop / end is measured at the stop step rather than the full budget.</p>
       </details>
@@ -675,10 +821,11 @@ def render_html(s, pred_rows):
       <p class="prose">
         All {len(preds)} predictions were frozen in <a href="{_esc(REPO_URL)}/blob/main/PREDICTIONS.md">PREDICTIONS.md</a> before launching the queue: {held} held and {failed} failed (all three misses occurred in E3, where generalization began earlier at <code>alpha = 0.5</code> and broke down sooner at <code>alpha = 0.25</code> than expected).
       </p>
-      <div class="filters">
-        <button class="filter-btn active" type="button" data-filter="all">All ({len(preds)})</button>
-        <button class="filter-btn" type="button" data-filter="held">Held ({held})</button>
-        <button class="filter-btn" type="button" data-filter="failed">Failed ({failed})</button>
+      <div class="seg" role="group" aria-label="Filter predictions by outcome">
+        <span class="seg-indicator" aria-hidden="true"></span>
+        <button class="seg-btn active" type="button" data-filter="all" aria-pressed="true">All ({len(preds)})</button>
+        <button class="seg-btn" type="button" data-filter="held" aria-pressed="false">Held ({held})</button>
+        <button class="seg-btn" type="button" data-filter="failed" aria-pressed="false">Failed ({failed})</button>
       </div>
       {_table(["ID", "Exp", "Prediction", "Confidence", "Outcome", "Measured"], pred_table_rows, card=True)}
     </section>
@@ -708,8 +855,12 @@ def render_html(s, pred_rows):
         </div>
       </div>
 
-      <h3>Reproduce locally</h3>
-      <pre>pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      <div class="code-wrap">
+        <div class="code-head">
+          <span>Reproduce locally (CPU-only, single-thread workers)</span>
+          <button class="copy-btn" id="copy-cmd" type="button">{COPY_SVG}{CHECK_SVG}<span id="copy-label">Copy</span></button>
+        </div>
+        <pre id="repro-code">pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt -r requirements-dev.txt
 
 PYTHONUTF8=1 python src/run_grid.py --max-tier 3 --workers 5
@@ -719,6 +870,7 @@ PYTHONUTF8=1 python src/plot_results.py
 PYTHONUTF8=1 python src/render_readme.py --check
 PYTHONUTF8=1 python src/render_pages.py --check
 PYTHONUTF8=1 python -m pytest -m "not slow"</pre>
+      </div>
 
       <h3>References</h3>
       <ol class="refs">
@@ -735,7 +887,7 @@ PYTHONUTF8=1 python -m pytest -m "not slow"</pre>
     </footer>
   </main>
 
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="lightbox-inner">
       <div class="lightbox-bar">
         <div class="lightbox-cap" id="lightbox-cap"></div>
