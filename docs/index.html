@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Grokking on Modular Division: Time to Generalize Scales as 1/(lr·wd), and Pinning the Weight Norm Can Induce It</title>
+  <title>Grokking on Modular Division</title>
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -118,6 +118,7 @@ h3 {
   letter-spacing: -0.01em;
   margin: 2.25rem 0 0.8rem;
 }
+.tagline { font-size: 1.15rem; font-weight: 500; line-height: 1.5; text-wrap: balance; margin: 0 0 1.05rem; }
 .lead {
   color: var(--secondary);
   font-size: 1.03rem;
@@ -430,7 +431,8 @@ footer { margin-top: 5.5rem; font-size: 0.81rem; color: var(--muted); }
   <main class="container" id="top">
     <header class="hero">
       <div class="eyebrow">a / b mod 97 &middot; 2-layer transformer &middot; 100 CPU runs &middot; 16.37h</div>
-      <h1>Grokking on Modular Division: Time to Generalize Scales as 1/(lr·wd), and Pinning the Weight Norm Can Induce It</h1>
+      <h1>Grokking on Modular Division</h1>
+      <p class="tagline">Time to generalize scales as 1/(lr·wd), and pinning the weight norm can induce it.</p>
       <p class="lead">
         A multi-seed study of grokking (<a href="https://arxiv.org/abs/2201.02177">Power et al. 2022</a>) on modular division:
         how generalization delay depends on AdamW weight decay, why total parameter norm drops during training,

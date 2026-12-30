@@ -21,7 +21,8 @@ FIGURES = (
     "fig5_e3_intervention.png",
     "fig6_e4_timescale.png",
 )
-TITLE = "Grokking on Modular Division: Time to Generalize Scales as 1/(lr\u00b7wd), and Pinning the Weight Norm Can Induce It"
+TITLE = "Grokking on Modular Division"
+TAGLINE = "Time to generalize scales as 1/(lr\u00b7wd), and pinning the weight norm can induce it."
 REPO_URL = "https://github.com/alinoor4/grokking-repo"
 
 CSS = """
@@ -134,6 +135,7 @@ h3 {
   letter-spacing: -0.01em;
   margin: 2.25rem 0 0.8rem;
 }
+.tagline { font-size: 1.15rem; font-weight: 500; line-height: 1.5; text-wrap: balance; margin: 0 0 1.05rem; }
 .lead {
   color: var(--secondary);
   font-size: 1.03rem;
@@ -708,6 +710,7 @@ def render_html(s, pred_rows):
     <header class="hero">
       <div class="eyebrow">a / b mod 97 &middot; 2-layer transformer &middot; {c['finished']} CPU runs &middot; {c['cpu_hours']:.2f}h</div>
       <h1>{_esc(TITLE)}</h1>
+      <p class="tagline">{_esc(TAGLINE)}</p>
       <p class="lead">
         A multi-seed study of grokking (<a href="https://arxiv.org/abs/2201.02177">Power et al. 2022</a>) on modular division:
         how generalization delay depends on AdamW weight decay, why total parameter norm drops during training,

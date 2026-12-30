@@ -99,59 +99,76 @@ def _tier_hours(summary):
     return by_tier
 
 
+def _fmt_ci(c):
+    return f"{c['mean']} [{c['ci95'][0]}, {c['ci95'][1]}]"
+
+
 def _render_headline_short(s):
     e1_wd1 = s["aggregates"]["e1"]["lr=0.001,wd=1"]
-    e1_wd0 = s["aggregates"]["e1"]["lr=0.001,wd=0"]
-    e2_wd0 = s["aggregates"]["e2"]["lr=0.001,wd=0"]
-    e2_wd03 = s["aggregates"]["e2"]["lr=0.001,wd=0.3"]
-    e2_wd01 = s["aggregates"]["e2"]["lr=0.001,wd=0.1"]
-    e3 = s["e3"]
-    fit = s["timescale"]["fit"]
-    preds = s["predictions"]
-    held = sum(1 for v in preds.values() if v["status"] == "held")
-    evaluable = sum(1 for v in preds.values() if v["status"] != "not evaluable")
+    e2 = s["aggregates"]["e2"]
+    peak = s["e3"]["alpha=0.35"]
+    slope = s["timescale"]["fit"]["slope"]
+    init, ratio = s["init_norms"], s["mechanics"]["wd=1"]["embedding_ratio"]
+    status = [v["status"] for v in s["predictions"].values()]
+    held, failed, skipped = (status.count(k) for k in ("held", "failed", "not evaluable"))
     return "\n".join([
-        f"- **Baseline (`wd = 1`, E1, n = {e1_wd1['n']}):** `t_train99` = {e1_wd1['t_train99']['mean']} [{e1_wd1['t_train99']['ci95'][0]}, {e1_wd1['t_train99']['ci95'][1]}], `t_val50` = {e1_wd1['t_val50']['mean']} [{e1_wd1['t_val50']['ci95'][0]}, {e1_wd1['t_val50']['ci95'][1]}], `t_val99` = {e1_wd1['t_val99']['mean']} [{e1_wd1['t_val99']['ci95'][0]}, {e1_wd1['t_val99']['ci95'][1]}] (± 100 steps eval resolution).",
-        f"- **Delay & no-decay controls:** median `t_val99 / t_train99` increases from {e1_wd1['delay_ratio']['median']:.3f} (`wd = 1`) to {e2_wd03['delay_ratio']['median']:.3f} (`wd = 0.3`) and {e2_wd01['delay_ratio']['median']:.3f} (`wd = 0.1`); `wd = 0` reaches `val >= 0.5` in {e1_wd0['t_val50']['k']}/{e1_wd0['n']} (6k steps) and {e2_wd0['t_val50']['k']}/{e2_wd0['n']} (30k steps).",
-        f"- **Norm-pinned intervention (`E3`, `wd = 0`):** step-5999 val acc peaks at `alpha = 0.35` ({e3['alpha=0.35']['final_val_acc']['mean']:.4f}, {e3['alpha=0.35']['n_val_ge_90']}/{e3['alpha=0.35']['n']} >= 0.9) and `alpha = 0.42` ({e3['alpha=0.42']['final_val_acc']['mean']:.4f}, {e3['alpha=0.42']['n_val_ge_90']}/{e3['alpha=0.42']['n']} >= 0.9).",
-        f"- **Timescale scaling (`E1`/`E2`/`E4`):** OLS slope of `ln t_val99` on `ln(1/(lr * wd))` is {fit['slope']['estimate']:.3f} (95% t-CI [{fit['slope']['ci95_t'][0]:.3f}, {fit['slope']['ci95_t'][1]:.3f}]; bootstrap [{fit['slope']['ci95_bootstrap'][0]:.3f}, {fit['slope']['ci95_bootstrap'][1]:.3f}]).",
-        f"- **Pre-registered predictions:** {held} of {evaluable} evaluable predictions held ({len(preds) - evaluable} not evaluable; 3 misses in E3).",
+        "| Finding | Result |",
+        "|---|---|",
+        f"| Time to generalize scales as 1/(lr·wd) | Log-log slope **{slope['estimate']:.3f}**, 95% CI [{slope['ci95_t'][0]:.3f}, {slope['ci95_t'][1]:.3f}] |",
+        f"| Weaker decay means a longer delay | Median steps to 99% validation ÷ steps to 99% training: **{e1_wd1['delay_ratio']['median']:.3f}×** at `wd = 1`, {e2['lr=0.001,wd=0.3']['delay_ratio']['median']:.3f}× at `0.3`, **{e2['lr=0.001,wd=0.1']['delay_ratio']['median']:.3f}×** at `0.1` |",
+        f"| Pinning the weight norm can induce it | With no weight decay, mean validation accuracy peaks at **{peak['final_val_acc']['mean']:.4f}** when the norm is held at 0.35× its initial value |",
+        f"| Pre-registered predictions | **{held} of {held + failed}** held, {failed} missed (all in E3), {skipped} not evaluable |",
+        "",
+        f"**Correction to v1:** its \"direct evidence\" claim is withdrawn. The token embedding is {100 * init['embedding_sq_ratio']['mean']:.1f}% "
+        f"of the initial squared norm ({init['norms']['embedding']['mean']:.2f} of {init['norms']['total']['mean']:.2f}) and shrinks mechanically under AdamW, "
+        f"at {ratio['1000']:.3f}× the decay-only curve by step 1000 and {ratio['2000']:.3f}× by step 2000.",
     ])
 
 
 def _render_overview_short(s):
-    init = s["init_norms"]
-    m1 = s["mechanics"]["wd=1"]
-    e1 = s["aggregates"]["e1"]
-    e2 = s["aggregates"]["e2"]
-    e3 = s["e3"]
-    fit = s["timescale"]["fit"]
-    a1 = e1["lr=0.001,wd=1"]
-    a03 = e2["lr=0.001,wd=0.3"]
-    a01 = e2["lr=0.001,wd=0.1"]
-    a0_e2 = e2["lr=0.001,wd=0"]
-    rows = [
-        "| Exp | Runs | Setup | Key measured result |",
+    e1, e2, e4 = (s["aggregates"][k] for k in ("e1", "e2", "e4"))
+    e3, fit = s["e3"], s["timescale"]["fit"]
+    slope = fit["slope"]
+    a1, a0 = e1["lr=0.001,wd=1"], e1["lr=0.001,wd=0"]
+    b03, b01, b0 = (e2[f"lr=0.001,wd={wd}"] for wd in ("0.3", "0.1", "0"))
+    p35, p42 = e3["alpha=0.35"], e3["alpha=0.42"]
+    return "\n".join([
+        "| Experiment | Runs | What varies | Steps |",
         "|---|---|---|---|",
-        f"| E1 | {sum(a['n'] for a in e1.values())} | `wd in {{0, 0.1, 0.3, 1, 3}}`, 6k steps | `wd = 1`: all {a1['n']} reach `val >= 0.99` (val {_fmt_acc_range(a1['final_val_acc'])}); `wd = 3` val {_fmt_acc_range(e1['lr=0.001,wd=3']['final_val_acc'])} |",
-        f"| E2 | {sum(a['n'] for a in e2.values())} | `wd = 0.3` (20k), `0.1` (40k), `0` (30k), early stop | `wd = 0.3`: `t_val99` = {a03['t_val99']['mean']} [{a03['t_val99']['ci95'][0]}, {a03['t_val99']['ci95'][1]}]; `wd = 0.1`: {a01['t_val99']['mean']} [{a01['t_val99']['ci95'][0]}, {a01['t_val99']['ci95'][1]}]; `wd = 0` val {_fmt_acc_range(a0_e2['final_val_acc'])} |",
-        f"| E3 | {sum(v['n'] for v in e3.values())} | `wd = 0`, norm pinned at `alpha * init` | Peak val at `alpha = 0.35`: {_fmt_acc_range(e3['alpha=0.35']['final_val_acc'])}; `alpha = 0.15` train {_fmt_acc_range(e3['alpha=0.15']['final_train_acc'])} |",
-        f"| E4 | {sum(a['n'] for a in s['aggregates']['e4'].values())} | 7 `(lr, wd)` pairs (16k, early stop) + E1/E2 | Log-log slope {fit['slope']['estimate']:.3f} ({fit['n_configs']} configs, {fit['n_points']} runs); `wd = 2` breaks scaling |",
-    ]
-    note = (
-        f"\nNote: v1's \"direct evidence\" claim was withdrawn -- the token embedding makes up {100 * init['embedding_sq_ratio']['mean']:.1f}% "
-        f"of initial squared norm ({init['norms']['embedding']['mean']:.2f} of {init['norms']['total']['mean']:.2f}) and decays mechanically "
-        f"under AdamW (ratio {m1['embedding_ratio']['1000']:.3f} at step 1000, {m1['embedding_ratio']['2000']:.3f} at step 2000)."
-    )
-    return "\n".join(rows) + "\n" + note
+        f"| E1 | {sum(a['n'] for a in e1.values())} | `wd` = 0, 0.1, 0.3, 1, 3 | 6k |",
+        f"| E2 | {sum(a['n'] for a in e2.values())} | `wd` = 0.3, 0.1, 0 | 20k, 40k, 30k, early stop |",
+        f"| E3 | {sum(v['n'] for v in e3.values())} | Norm pinned at `alpha * init`, `wd = 0` | 6k |",
+        f"| E4 | {sum(a['n'] for a in e4.values())} | 7 `(lr, wd)` pairs, fitted with E1 and E2 | 16k, early stop |",
+        "",
+        "| Condition | Measurement | Value |",
+        "|---|---|---|",
+        f"| E1, `wd = 1` (n = {a1['n']}) | `t_train99` | {_fmt_ci(a1['t_train99'])} |",
+        f"| | `t_val50` | {_fmt_ci(a1['t_val50'])} |",
+        f"| | `t_val99` | {_fmt_ci(a1['t_val99'])}, reached by {a1['t_val99']['k']}/{a1['n']} |",
+        f"| | Final validation accuracy | {_fmt_acc_range(a1['final_val_acc'])} |",
+        f"| E1, `wd = 3` | Final validation accuracy | {_fmt_acc_range(e1['lr=0.001,wd=3']['final_val_acc'])} |",
+        f"| E1, `wd = 0` | Runs reaching `val >= 0.5` | {a0['t_val50']['k']}/{a0['n']} |",
+        f"| E2, `wd = 0.3` | `t_val99` | {_fmt_ci(b03['t_val99'])} |",
+        f"| E2, `wd = 0.1` | `t_val99` | {_fmt_ci(b01['t_val99'])} |",
+        f"| E2, `wd = 0` | Runs reaching `val >= 0.5` | {b0['t_val50']['k']}/{b0['n']} |",
+        f"| | Final validation accuracy | {_fmt_acc_range(b0['final_val_acc'])} |",
+        f"| E3, `alpha = 0.42` | Final validation accuracy | {_fmt_acc_range(p42['final_val_acc'])}, `>= 0.9` in {p42['n_val_ge_90']}/{p42['n']} |",
+        f"| E3, `alpha = 0.35` | Final validation accuracy | {_fmt_acc_range(p35['final_val_acc'])}, `>= 0.9` in {p35['n_val_ge_90']}/{p35['n']} |",
+        f"| E3, `alpha = 0.15` | Final training accuracy | {_fmt_acc_range(e3['alpha=0.15']['final_train_acc'])} |",
+        f"| E4 with E1 and E2 ({fit['n_configs']} configs, {fit['n_points']} runs) | OLS slope of `ln t_val99` on `ln(1/(lr * wd))` | {slope['estimate']:.3f} |",
+        f"| | 95% t-CI | [{slope['ci95_t'][0]:.3f}, {slope['ci95_t'][1]:.3f}] |",
+        f"| | 95% bootstrap CI | [{slope['ci95_bootstrap'][0]:.3f}, {slope['ci95_bootstrap'][1]:.3f}] |",
+        "| E4, `wd = 2` | Scaling | Breaks |",
+    ])
 
 
 def _render_compute_short(s):
     c, p = s["coverage"], s["provenance"]
     return (
-        f"- **Compute & environment:** {c['finished']}/{c['planned']} runs ({c['cpu_hours']:.2f} CPU-hours, {p['threads'][0]} thread/worker), "
-        f"Python {', '.join(p['python'])}, PyTorch {', '.join(p['torch'])}, NumPy {', '.join(p['numpy'])}.\n"
-        f"- **v1 reproduction:** `src/check_v1.py` passes all 8 v1-covered runs (event times within ± 100 steps; late float32 trajectories diverge across CPUs while matching original v1 code bit-for-bit on this machine)."
+        f"{c['finished']}/{c['planned']} runs took {c['cpu_hours']:.2f} CPU-hours at {p['threads'][0]} thread per worker, on "
+        f"Python {', '.join(p['python'])}, PyTorch {', '.join(p['torch'])} and NumPy {', '.join(p['numpy'])}.\n\n"
+        f"`src/check_v1.py` passes on all 8 runs that v1 covered, with event times within ± 100 steps. Late float32 trajectories diverge "
+        f"across CPUs, but match the original v1 code bit for bit on the machine used here."
     )
 
 

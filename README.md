@@ -1,75 +1,116 @@
-# Grokking on Modular Division: Time to Generalize Scales as 1/(lr·wd), and Pinning the Weight Norm Can Induce It
+# Grokking on Modular Division
 
-[![Tests](https://github.com/alinoor4/grokking-repo/actions/workflows/tests.yml/badge.svg)](https://github.com/alinoor4/grokking-repo/actions/workflows/tests.yml)
-[![Project Page](https://img.shields.io/badge/Project%20Page-GitHub%20Pages-111111)](https://alinoor4.github.io/grokking-repo/)
+**Time to generalize scales as 1/(lr·wd), and pinning the weight norm can induce it.**
 
-A multi-seed empirical and interventional study of grokking ([Power et al. 2022](https://arxiv.org/abs/2201.02177)) on modular division `a / b = c (mod 97)` (50/50 split, 2-layer causal transformer, `d_model = 64`, AdamW, CPU-only single-thread).
+[Project page](https://alinoor4.github.io/grokking-repo/) · [Predictions](PREDICTIONS.md) · [Prediction scores](https://alinoor4.github.io/grokking-repo/#predictions)
 
-> **Read the full study on the [Project Page](https://alinoor4.github.io/grokking-repo/)** — includes all six figures, complete `E1–E4` and parameter-group mechanics tables, the interactive `P1–P16` scorecard, setup details, and limitations.
+A multi-seed study of grokking ([Power et al. 2022](https://arxiv.org/abs/2201.02177)), where a network memorizes its training data first and generalizes much later. The task is `a / b = c (mod 97)`, learned by a small transformer. The project page has all six figures, the complete tables, an interactive prediction scorecard, the setup and the limitations.
 
-## Key findings
+## Results
 
 <!-- BEGIN GENERATED: headline -->
-- **Baseline (`wd = 1`, E1, n = 10):** `t_train99` = 1620 [1380, 1860], `t_val50` = 1750 [1478, 2022], `t_val99` = 2170 [1884, 2456] (± 100 steps eval resolution).
-- **Delay & no-decay controls:** median `t_val99 / t_train99` increases from 1.290 (`wd = 1`) to 6.364 (`wd = 0.3`) and 22.111 (`wd = 0.1`); `wd = 0` reaches `val >= 0.5` in 0/10 (6k steps) and 0/3 (30k steps).
-- **Norm-pinned intervention (`E3`, `wd = 0`):** step-5999 val acc peaks at `alpha = 0.35` (0.9470, 4/5 >= 0.9) and `alpha = 0.42` (0.9188, 3/5 >= 0.9).
-- **Timescale scaling (`E1`/`E2`/`E4`):** OLS slope of `ln t_val99` on `ln(1/(lr * wd))` is 0.982 (95% t-CI [0.905, 1.059]; bootstrap [0.865, 1.061]).
-- **Pre-registered predictions:** 13 of 16 evaluable predictions held (0 not evaluable; 3 misses in E3).
+| Finding | Result |
+|---|---|
+| Time to generalize scales as 1/(lr·wd) | Log-log slope **0.982**, 95% CI [0.905, 1.059] |
+| Weaker decay means a longer delay | Median steps to 99% validation ÷ steps to 99% training: **1.290×** at `wd = 1`, 6.364× at `0.3`, **22.111×** at `0.1` |
+| Pinning the weight norm can induce it | With no weight decay, mean validation accuracy peaks at **0.9470** when the norm is held at 0.35× its initial value |
+| Pre-registered predictions | **13 of 16** held, 3 missed (all in E3), 0 not evaluable |
+
+**Correction to v1:** its "direct evidence" claim is withdrawn. The token embedding is 84.7% of the initial squared norm (79.38 of 86.23) and shrinks mechanically under AdamW, at 1.014× the decay-only curve by step 1000 and 1.055× by step 2000.
 <!-- END GENERATED: headline -->
 
-<!-- BEGIN GENERATED: overview -->
-| Exp | Runs | Setup | Key measured result |
-|---|---|---|---|
-| E1 | 35 | `wd in {0, 0.1, 0.3, 1, 3}`, 6k steps | `wd = 1`: all 10 reach `val >= 0.99` (val 0.9979 (0.9880-1.0000)); `wd = 3` val 0.1799 (0.1113-0.2723) |
-| E2 | 9 | `wd = 0.3` (20k), `0.1` (40k), `0` (30k), early stop | `wd = 0.3`: `t_val99` = 7167 [4534, 9800]; `wd = 0.1`: 22200 [14162, 30238]; `wd = 0` val 0.0228 (0.0178-0.0288) |
-| E3 | 35 | `wd = 0`, norm pinned at `alpha * init` | Peak val at `alpha = 0.35`: 0.9470 (0.8718-0.9858); `alpha = 0.15` train 0.0888 (0.0702-0.1168) |
-| E4 | 21 | 7 `(lr, wd)` pairs (16k, early stop) + E1/E2 | Log-log slope 0.982 (8 configs, 31 runs); `wd = 2` breaks scaling |
+<details>
+<summary><b>Exact numbers</b></summary>
 
-Note: v1's "direct evidence" claim was withdrawn -- the token embedding makes up 84.7% of initial squared norm (79.38 of 86.23) and decays mechanically under AdamW (ratio 1.014 at step 1000, 1.055 at step 2000).
+**Setup:** 50/50 data split, 2-layer causal transformer, `d_model = 64`, AdamW, CPU only, single thread.
+
+**Terms:** `lr` is the learning rate and `wd` the weight decay. `t_val99` is the first evaluated step with validation accuracy of at least 0.99; `t_train99` and `t_val50` follow the same pattern. `alpha` is the pinned norm as a fraction of the initial norm.
+
+Step counts are mean [95% CI], evaluated every 100 steps. Accuracies are mean (min-max); final means step 5999 in E1 and E3, and the last step run in E2. Delay ratios in the table above are medians of `t_val99 / t_train99`.
+
+<!-- BEGIN GENERATED: overview -->
+| Experiment | Runs | What varies | Steps |
+|---|---|---|---|
+| E1 | 35 | `wd` = 0, 0.1, 0.3, 1, 3 | 6k |
+| E2 | 9 | `wd` = 0.3, 0.1, 0 | 20k, 40k, 30k, early stop |
+| E3 | 35 | Norm pinned at `alpha * init`, `wd = 0` | 6k |
+| E4 | 21 | 7 `(lr, wd)` pairs, fitted with E1 and E2 | 16k, early stop |
+
+| Condition | Measurement | Value |
+|---|---|---|
+| E1, `wd = 1` (n = 10) | `t_train99` | 1620 [1380, 1860] |
+| | `t_val50` | 1750 [1478, 2022] |
+| | `t_val99` | 2170 [1884, 2456], reached by 10/10 |
+| | Final validation accuracy | 0.9979 (0.9880-1.0000) |
+| E1, `wd = 3` | Final validation accuracy | 0.1799 (0.1113-0.2723) |
+| E1, `wd = 0` | Runs reaching `val >= 0.5` | 0/10 |
+| E2, `wd = 0.3` | `t_val99` | 7167 [4534, 9800] |
+| E2, `wd = 0.1` | `t_val99` | 22200 [14162, 30238] |
+| E2, `wd = 0` | Runs reaching `val >= 0.5` | 0/3 |
+| | Final validation accuracy | 0.0228 (0.0178-0.0288) |
+| E3, `alpha = 0.42` | Final validation accuracy | 0.9188 (0.8475-0.9798), `>= 0.9` in 3/5 |
+| E3, `alpha = 0.35` | Final validation accuracy | 0.9470 (0.8718-0.9858), `>= 0.9` in 4/5 |
+| E3, `alpha = 0.15` | Final training accuracy | 0.0888 (0.0702-0.1168) |
+| E4 with E1 and E2 (8 configs, 31 runs) | OLS slope of `ln t_val99` on `ln(1/(lr * wd))` | 0.982 |
+| | 95% t-CI | [0.905, 1.059] |
+| | 95% bootstrap CI | [0.865, 1.061] |
+| E4, `wd = 2` | Scaling | Breaks |
 <!-- END GENERATED: overview -->
 
-See [PREDICTIONS.md](PREDICTIONS.md) for the frozen pre-registration text and [the project page](https://alinoor4.github.io/grokking-repo/#predictions) for the scored per-prediction table.
+</details>
 
-## Quick start
-
-<!-- BEGIN GENERATED: compute -->
-- **Compute & environment:** 100/100 runs (16.37 CPU-hours, 1 thread/worker), Python 3.14.7, PyTorch 2.15.0+cpu, NumPy 2.5.5.
-- **v1 reproduction:** `src/check_v1.py` passes all 8 v1-covered runs (event times within ± 100 steps; late float32 trajectories diverge across CPUs while matching original v1 code bit-for-bit on this machine).
-<!-- END GENERATED: compute -->
+## Reproduce
 
 ```bash
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt -r requirements-dev.txt
+export PYTHONUTF8=1
 
-PYTHONUTF8=1 python src/run_grid.py --max-tier 3 --workers 5   # 100 runs across E1-E4
-PYTHONUTF8=1 python src/check_v1.py                             # verify v1 event times
-PYTHONUTF8=1 python src/analyze.py                              # write results/summary.json
-PYTHONUTF8=1 python src/plot_results.py                         # write figures/*.png
-PYTHONUTF8=1 python src/render_readme.py --check                # verify README blocks
-PYTHONUTF8=1 python src/render_pages.py --check                 # verify docs/ site
-PYTHONUTF8=1 python -m pytest -m "not slow"                     # fast test suite
+# Run the study
+python src/run_grid.py --max-tier 3 --workers 5   # 100 runs, E1-E4
+python src/analyze.py                             # writes results/summary.json
+python src/plot_results.py                        # writes figures/*.png
+
+# Verify it
+python src/check_v1.py                            # v1 event times
+python src/render_readme.py --check               # README numbers
+python src/render_pages.py --check                # docs/ site
+python -m pytest -m "not slow"                    # fast tests
 ```
 
-## Repository layout
+<details>
+<summary><b>Compute and v1 reproduction</b></summary>
 
-```text
-├── .github/workflows/tests.yml   # CI: fast pytest suite + README freshness check
-├── docs/                         # static GitHub Pages site generated by src/render_pages.py
-├── figures/                      # six study plots (PNG, 150 dpi)
-├── results/
-│   ├── summary.json              # aggregated study metrics and prediction scores
-│   ├── runs/                     # 100 finished schema-2 JSON records (e1-e4)
-│   └── v1/                       # archived v1 outputs (byte-identical)
-├── src/                          # training loop, grid runner, checks, analysis, plots, renderers
-├── tests/                        # unit and regression tests
-├── PREDICTIONS.md                # frozen pre-registered predictions (P1-P16)
-└── requirements*.txt             # pinned runtime and test dependencies
-```
+<!-- BEGIN GENERATED: compute -->
+100/100 runs took 16.37 CPU-hours at 1 thread per worker, on Python 3.14.7, PyTorch 2.15.0+cpu and NumPy 2.5.5.
+
+`src/check_v1.py` passes on all 8 runs that v1 covered, with event times within ± 100 steps. Late float32 trajectories diverge across CPUs, but match the original v1 code bit for bit on the machine used here.
+<!-- END GENERATED: compute -->
+
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+| Path | Contents |
+|---|---|
+| [`src/`](src) | Training loop, grid runner, checks, analysis, plots, renderers |
+| [`tests/`](tests) | Unit and regression tests |
+| [`results/summary.json`](results/summary.json) | Aggregated metrics and prediction scores |
+| [`results/runs/`](results/runs) | 100 finished run records (schema-2 JSON, E1-E4) |
+| [`results/v1/`](results/v1) | Archived v1 outputs (byte-identical) |
+| [`figures/`](figures) | Six study plots (PNG, 150 dpi) |
+| [`docs/`](docs) | Project page, generated by `src/render_pages.py` |
+| [`PREDICTIONS.md`](PREDICTIONS.md) | Frozen pre-registered predictions (P1-P16) |
+| `requirements*.txt` | Pinned runtime and test dependencies |
+| [`tests.yml`](.github/workflows/tests.yml) | CI: fast tests and README freshness check |
+
+</details>
 
 ## References
 
-- Power et al. (2022) — [arXiv:2201.02177](https://arxiv.org/abs/2201.02177) (Grokking)
-- Liu, Michaud & Tegmark (2023) — [arXiv:2210.01117](https://arxiv.org/abs/2210.01117) (Omnigrok)
-- Loshchilov & Hutter (2019) — [arXiv:1711.05101](https://arxiv.org/abs/1711.05101) (AdamW)
-- Nanda et al. (2023) — [arXiv:2301.05217](https://arxiv.org/abs/2301.05217) (Progress measures)
-- Tikeng Notsawo, Dumas & Rabusseau (2025) — [arXiv:2506.05718](https://arxiv.org/abs/2506.05718) (Beyond Euclidean norm)
+- [Grokking](https://arxiv.org/abs/2201.02177), Power et al. (2022)
+- [Omnigrok](https://arxiv.org/abs/2210.01117), Liu, Michaud & Tegmark (2023)
+- [AdamW](https://arxiv.org/abs/1711.05101), Loshchilov & Hutter (2019)
+- [Progress measures](https://arxiv.org/abs/2301.05217), Nanda et al. (2023)
+- [Beyond Euclidean norm](https://arxiv.org/abs/2506.05718), Tikeng Notsawo, Dumas & Rabusseau (2025)
