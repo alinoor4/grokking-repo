@@ -25,6 +25,7 @@ def test_pages_html_integrity():
     assert "tabular-nums" in text
     assert "text-wrap: balance" in text
     assert not re.search(r"\b(proves|clearly|dramatic)\b", text, re.I)
+    assert 'href="logo.svg"' in text and (docs / "logo.svg").exists()
     srcs = re.findall(r'src="(figures/[^"]+)"', text)
     assert len(srcs) == len(render_pages.FIGURES)
     for rel in srcs:
